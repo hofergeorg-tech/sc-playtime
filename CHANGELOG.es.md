@@ -5,6 +5,12 @@
 Todos los cambios importantes de SC Playtime. Formato basado en
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [1.8.0] – 2026-12-30
+
+### Novedades
+- **Datos del servidor en mosaicos:** Menú → «Datos del servidor» ofrece ahora Desactivado, Una línea o
+  Mosaicos. Los mosaicos muestran además la pérdida de paquetes, tus FPS y el tiempo en el shard.
+
 ## [1.7.0] – 2026-12-30
 
 ### Novedades

@@ -5,6 +5,12 @@
 All notable changes to SC Playtime. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.8.0] – 2026-12-30
+
+### Added
+- **Server display with tiles:** Menu → "Server display" now offers Off, One line or Tiles. The tiles also
+  show packet loss, your own FPS and how long you have been on the shard.
+
 ## [1.7.0] – 2026-12-30
 
 ### Added

@@ -5,6 +5,12 @@
 Toutes les modifications notables de SC Playtime. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [1.8.0] – 2026-12-30
+
+### Nouveautés
+- **Affichage serveur en tuiles :** Menu → « Affichage serveur » propose désormais Désactivé, Une ligne ou
+  Tuiles. Les tuiles affichent en plus la perte de paquets, vos FPS et le temps passé sur le shard.
+
 ## [1.7.0] – 2026-12-30
 
 ### Nouveautés

@@ -143,7 +143,7 @@ prossimo avvio.
 | Lascia passare i clic | i clic attraversano l'overlay fino al gioco. Si disattiva solo dall'**icona di notifica** o con la [scorciatoia](#scorciatoie-da-tastiera). |
 | Mostra solo mentre un gioco è in esecuzione | l'overlay si nasconde da solo quando sei offline |
 | Conta menu principale e caricamento | disattivato: conta solo il tempo in gioco, vedi [Come viene contato il tempo](#come-viene-contato-il-tempo) |
-| Dati del server | riga con shard, FPS del server e ping, vedi [Dati del server](#dati-del-server) |
+| Dati del server | riga o riquadri con shard, FPS del server e ping, vedi [Dati del server](#dati-del-server) |
 | Rilevamento AFK | non contare il tempo senza input, vedi [Rilevamento AFK](#rilevamento-afk) |
 | Scorciatoie da tastiera … | tasti globali per mostrare/nascondere, vedi [Scorciatoie da tastiera](#scorciatoie-da-tastiera) |
 | Avvia con Windows / Avvia all'accesso | avvio automatico all'accesso (senza diritti di amministratore) |
@@ -271,6 +271,14 @@ Menu → «Dati del server» aggiunge una riga sotto l'orologio mentre Star Citi
 - **SHARD:** regione e numero, ad es. `EU 110`. Passa il mouse sulla riga per l'identificativo completo.
 - **SERVER:** FPS del server (verde da 20, giallo da 10, rosso sotto).
 - **PING:** verde sotto 80 ms, giallo sotto 150 ms, rosso sopra.
+
+Puoi scegliere tra **Disattivato**, **Una riga** e **Riquadri**. I riquadri mostrano anche:
+
+- **DA:** da quanto tempo sei su questo shard.
+- **PERSI:** pacchetti persi (verde sotto 1 %, giallo sotto 5 %, rosso sopra).
+- **GIOCO:** i tuoi FPS.
+
+Nel menu principale, durante il caricamento e senza telemetria resta solo la riga.
 
 Lo shard è sempre nel `Game.log`. FPS e ping arrivano solo dalla telemetria del gioco. Se mancano,
 aggiungi queste righe a `user.cfg` nella cartella del canale (ad es. `LIVE`) e riavvia il gioco:

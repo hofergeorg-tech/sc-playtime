@@ -5,6 +5,12 @@
 Alle nennenswerten Änderungen an SC Playtime. Format angelehnt an
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.8.0] – 2026-12-30
+
+### Neu
+- **Server-Anzeige mit Kacheln:** Menü → „Server-Anzeige“ bietet jetzt Aus, Eine Zeile oder Kacheln. Die
+  Kacheln zeigen zusätzlich Paketverlust, deine eigenen FPS und wie lange du schon auf dem Shard bist.
+
 ## [1.7.0] – 2026-12-30
 
 ### Neu

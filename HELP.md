@@ -141,7 +141,7 @@ start.
 | Click-through | mouse clicks pass through the overlay into the game. Can only be turned off via the **tray icon** or the [hotkey](#hotkeys). |
 | Only show while a game is running | the overlay hides itself automatically when offline |
 | Count main menu and loading | off: only time in game counts, see [How time is counted](#how-time-is-counted) |
-| Server display | line with shard, server FPS and ping, see [Server display](#server-display) |
+| Server display | line or tiles with shard, server FPS and ping, see [Server display](#server-display) |
 | AFK detection | don't count time without input, see [AFK detection](#afk-detection) |
 | Hotkeys … | global keys to show/hide, see [Hotkeys](#hotkeys) |
 | Start with Windows / Start on login | autostart on login (no admin rights needed) |
@@ -268,6 +268,14 @@ Menu → "Server display" adds a line below the clock while Star Citizen is runn
 - **SHARD:** region and number, e.g. `EU 110`. Hover over the line to see the full ID.
 - **SERVER:** the server's FPS (green from 20, yellow from 10, red below).
 - **PING:** green below 80 ms, yellow below 150 ms, red above.
+
+Choose between **Off**, **One line** and **Tiles**. The tiles also show:
+
+- **FOR:** how long you have been on this shard.
+- **LOSS:** packet loss (green below 1 %, yellow below 5 %, red above).
+- **GAME:** your own FPS.
+
+In the main menu, while loading and without telemetry, only the line is shown.
 
 The shard is always in `Game.log`. FPS and ping only come from the game telemetry. If they are missing,
 add these lines to `user.cfg` in the channel folder (e.g. `LIVE`) and restart the game:

@@ -5,6 +5,12 @@
 Tutte le modifiche importanti di SC Playtime. Formato ispirato a
 [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/).
 
+## [1.8.0] – 2026-12-30
+
+### Novità
+- **Dati del server a riquadri:** Menu → «Dati del server» offre ora Disattivato, Una riga o Riquadri. I
+  riquadri mostrano anche i pacchetti persi, i tuoi FPS e da quanto tempo sei sullo shard.
+
 ## [1.7.0] – 2026-12-30
 
 ### Novità

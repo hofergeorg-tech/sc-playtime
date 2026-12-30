@@ -143,7 +143,7 @@ nächsten Start wiederhergestellt.
 | Klicks durchlassen | Mausklicks gehen durch das Overlay ins Spiel. Ausschalten nur noch über das **Tray-Icon** oder das [Tastenkürzel](#tastenkürzel). |
 | Nur anzeigen, wenn ein Spiel läuft | Overlay blendet sich offline automatisch aus |
 | Hauptmenü und Laden mitzählen | aus: nur die Zeit im Spiel zählt, siehe [So wird gezählt](#so-wird-gezählt) |
-| Server-Anzeige | Zeile mit Shard, Server-FPS und Ping, siehe [Server-Anzeige](#server-anzeige) |
+| Server-Anzeige | Zeile oder Kacheln mit Shard, Server-FPS und Ping, siehe [Server-Anzeige](#server-anzeige) |
 | AFK-Erkennung | Zeit ohne Eingabe nicht mitzählen, siehe [AFK-Erkennung](#afk-erkennung) |
 | Tastenkürzel … | globale Tasten zum Ein-/Ausblenden, siehe [Tastenkürzel](#tastenkürzel) |
 | Mit Windows starten / Beim Anmelden starten | Autostart beim Anmelden (ohne Admin-Rechte) |
@@ -274,6 +274,14 @@ Menü → „Server-Anzeige“ blendet unter der Uhr eine Zeile ein, solange Sta
 - **SHARD:** Region und Nummer, z. B. `EU 110`. Die Maus auf der Zeile zeigt die ganze Kennung.
 - **SERVER:** FPS des Servers (grün ab 20, gelb ab 10, darunter rot).
 - **PING:** grün unter 80 ms, gelb unter 150 ms, darüber rot.
+
+Zur Wahl stehen **Aus**, **Eine Zeile** und **Kacheln**. Die Kacheln zeigen zusätzlich:
+
+- **SEIT:** wie lange du schon auf diesem Shard bist.
+- **VERLUST:** Paketverlust (grün unter 1 %, gelb unter 5 %, darüber rot).
+- **SPIEL:** deine eigenen FPS.
+
+Im Hauptmenü, beim Laden und ohne Telemetrie bleibt nur die Zeile.
 
 Der Shard steht immer im `Game.log`. FPS und Ping liefert nur die Game-Telemetrie des Spiels. Fehlen
 sie, trage diese Zeilen in die `user.cfg` im Channel-Ordner (z. B. `LIVE`) ein und starte das Spiel neu:

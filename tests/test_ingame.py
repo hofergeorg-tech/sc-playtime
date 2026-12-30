@@ -323,14 +323,18 @@ def _field(number: int, data) -> bytes:
     return bytes([number << 3 | 2, len(data)]) + data
 
 
-def frame(fps: float, ping: float) -> bytes:
-    debug = _field(1, 33.0) + _field(7, _field(1, ping)) + _field(8, _field(1, fps)) + _field(10, b"pub_euw1b_1_110")
+def frame(fps: float, ping: float, loss: float = 0.0) -> bytes:
+    network = _field(1, ping) + (_field(2, loss) if loss else b"")
+    debug = _field(1, 33.0) + _field(7, network) + _field(8, _field(1, fps)) + _field(10, b"pub_euw1b_1_110")
     return _field(1, b"\x08\x05") + _field(9, b"\x08\x03" + _field(5, debug))
 
 
 class TelemetryTest(unittest.TestCase):
     def test_frame(self) -> None:
-        self.assertEqual(telemetry.parse_frame(frame(21.0, 34.0)), telemetry.Metrics(21.0, 34.0, "pub_euw1b_1_110"))
+        self.assertEqual(telemetry.parse_frame(frame(21.0, 34.0)), telemetry.Metrics(21.0, 34.0, "pub_euw1b_1_110", 0.0, 33.0))
+        self.assertEqual(telemetry.parse_frame(frame(21.0, 34.0, 2.5)).loss_percent, 2.5)
+        no_network = _field(9, _field(5, _field(1, 33.0)))
+        self.assertEqual(telemetry.parse_frame(no_network), telemetry.Metrics(client_fps=33.0))
         for bad in (b"", b"\x4a\xff", b"\xff" * 20, _field(9, b"\x08\x03"), frame(1.0, 1.0)[:-3]):
             self.assertIsNone(telemetry.parse_frame(bad))
 
@@ -377,7 +381,7 @@ class TelemetryTest(unittest.TestCase):
                 end = time.monotonic() + 10
                 while client.metrics() is None and time.monotonic() < end:
                     time.sleep(0.02)
-                self.assertEqual(client.metrics(), telemetry.Metrics(21.0, 34.0, "pub_euw1b_1_110"))
+                self.assertEqual(client.metrics(), telemetry.Metrics(21.0, 34.0, "pub_euw1b_1_110", 0.0, 33.0))
                 self.assertEqual(seen, ["Bearer geheim"])
                 client.set_target("", None)
                 self.assertIsNone(client.metrics())
@@ -414,6 +418,46 @@ class ServerLineTest(unittest.TestCase):
                 overlay.render(image)
                 self.assertEqual(overlay.height(), H_COMPACT + H_SERVER)
             self.assertEqual(overlay._shard, "pub_euw1b_13459838_110")
+            overlay.deleteLater()
+            r.store.close()
+
+    def test_tiles(self) -> None:
+        from PySide6 import QtGui, QtWidgets
+
+        from sc_playtime.settings import Settings
+        from sc_playtime.ui import H_COMPACT, H_SERVER, H_SERVER_TILES, Overlay
+
+        QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        line, tiles = H_COMPACT + H_SERVER, H_COMPACT + H_SERVER + H_SERVER_TILES
+        with tempfile.TemporaryDirectory() as d:
+            r = Rig(Path(d))
+            r.log(menu(5))
+            r.at(10)
+            s = Settings()
+            overlay = Overlay(r.tracker, s, lambda: None)
+            overlay._set_server(True, True)
+            client = overlay.telemetry = telemetry.Telemetry()
+            client.set_target = lambda *_: None  # nichts verbinden
+            image = QtGui.QImage(400, 600, QtGui.QImage.Format.Format_ARGB32_Premultiplied)
+            address = f"<{stamp(65)}> [Notice] <GameTelemetry> Local services server is running on 127.0.0.1:2942 [X]\r\n"
+            full = telemetry.Metrics(5.0, 300.0, "", 2.5, 33.0)
+            # Menü, Laden und im Spiel ohne Telemetrie: nur die Zeile
+            for lines, values, height in (((), None, line), ((join(20),), None, line), ((ingame(60),), None, line),
+                                          ((address,), None, tiles), ((), full, tiles)):
+                r.log(*lines)
+                r.at(70)
+                client._latest = (time.monotonic(), values) if values else None
+                overlay.refresh()
+                overlay.render(image)
+                self.assertEqual(overlay.height(), height)
+            self.assertEqual(overlay._shard_since, T0 + 60)
+            root = QtWidgets.QMenu()
+            overlay._server_menu(root)
+            self.assertEqual([a.isChecked() for a in root.actions()], [False, False, True])
+            root.actions()[1].trigger()
+            self.assertEqual((s.server_hud, s.server_tiles, overlay.height()), (True, False, line))
+            root.actions()[0].trigger()
+            self.assertEqual((s.server_hud, overlay.height()), (False, H_COMPACT))
             overlay.deleteLater()
             r.store.close()
 

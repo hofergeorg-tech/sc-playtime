@@ -144,7 +144,7 @@ siguiente inicio.
 | Dejar pasar los clics | los clics atraviesan el overlay hacia el juego. Solo se desactiva desde el **icono de la bandeja** o el [atajo](#atajos-de-teclado). |
 | Mostrar solo mientras un juego está abierto | el overlay se oculta automáticamente sin juego |
 | Contar el menú principal y la carga | desactivado: solo cuenta el tiempo en el juego, ver [Cómo se cuenta](#cómo-se-cuenta) |
-| Datos del servidor | línea con shard, FPS del servidor y ping, ver [Datos del servidor](#datos-del-servidor) |
+| Datos del servidor | línea o mosaicos con shard, FPS del servidor y ping, ver [Datos del servidor](#datos-del-servidor) |
 | Detección AFK | no contar el tiempo sin actividad, ver [Detección AFK](#detección-afk) |
 | Atajos de teclado … | teclas globales para mostrar/ocultar, ver [Atajos de teclado](#atajos-de-teclado) |
 | Iniciar con Windows / Iniciar al iniciar sesión | inicio automático al iniciar sesión (sin permisos de administrador) |
@@ -274,6 +274,14 @@ Menú → «Datos del servidor» añade una línea bajo el reloj mientras Star C
 - **SHARD:** región y número, p. ej. `EU 110`. Pasa el ratón por la línea para ver el identificador completo.
 - **SERVIDOR:** FPS del servidor (verde desde 20, amarillo desde 10, rojo por debajo).
 - **PING:** verde por debajo de 80 ms, amarillo por debajo de 150 ms, rojo por encima.
+
+Puedes elegir entre **Desactivado**, **Una línea** y **Mosaicos**. Los mosaicos muestran además:
+
+- **HACE:** cuánto tiempo llevas en este shard.
+- **PÉRDIDA:** pérdida de paquetes (verde por debajo del 1 %, amarillo por debajo del 5 %, rojo por encima).
+- **JUEGO:** tus propios FPS.
+
+En el menú principal, durante la carga y sin telemetría solo se ve la línea.
 
 El shard siempre está en el `Game.log`. Los FPS y el ping solo vienen de la telemetría del juego. Si
 faltan, añade estas líneas a `user.cfg` en la carpeta del canal (p. ej. `LIVE`) y reinicia el juego:

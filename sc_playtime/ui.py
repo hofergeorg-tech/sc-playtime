@@ -73,6 +73,7 @@ TILE_PRESETS = (
 W = 320
 H_COMPACT = 78
 H_SERVER = 25  # Zeile mit Shard, Server-FPS und Ping (Menü → Server-Anzeige)
+H_SERVER_TILES = 41  # zusätzlich die Kachelreihe darunter
 ANTI_AFK_RECT = QtCore.QRect(148, 37, 56, 30)  # Anti-AFK-Ringe zwischen Uhr und Heute/Woche
 PAD = 12
 TABS = ("day", "week", "month", "year", "total")  # Beschriftung: tr("tab.<key>")
@@ -215,6 +216,14 @@ def flag_icon(code: str) -> QtGui.QIcon:
     return QtGui.QIcon(str(path)) if path.exists() else QtGui.QIcon()
 
 
+def _fps_color(fps: float) -> tuple[int, int, int]:
+    return GREEN if fps >= 20 else AMBER if fps >= 10 else RED
+
+
+def _ping_color(ms: float) -> tuple[int, int, int]:
+    return GREEN if ms < 80 else AMBER if ms < 150 else RED
+
+
 def chamfer(r: QRectF, c: float) -> QtGui.QPainterPath:
     """Rechteck mit abgeschrägter Ecke oben links und unten rechts (SC-HUD-Look)."""
     p = QtGui.QPainterPath()
@@ -288,6 +297,8 @@ class Overlay(QtWidgets.QWidget):
         self._afk = False
         self._menu = ""  # "menu"/"loading": Spiel läuft, die Uhr steht
         self._server_line = False
+        self._server_tiles = False
+        self._shard_since: Optional[float] = None
         self._shard = ""
         self._metrics: Optional[Metrics] = None
         self.telemetry: Optional[Telemetry] = None  # von app.py gesetzt
@@ -389,15 +400,21 @@ class Overlay(QtWidgets.QWidget):
     def _refresh_server(self, game: str) -> None:
         log = self._tracker.log(game) if self._running and self._s.server_hud else None
         self._server_line = log is not None
+        tiles = log is not None and self._s.server_tiles
         in_game = log is not None and log.phase is not None and log.phase.state == gamelog.GAME
         if self.telemetry is not None:
             self.telemetry.set_target(log.address if in_game else "", log.folder if in_game else None)
+        # ohne Telemetrie blieben alle Kacheln leer: dann nur die Zeile mit dem Shard
+        self._server_tiles = tiles and in_game and bool(log.address)
+        self._shard_since = log.phase.since if tiles and in_game else None
         self._metrics = self.telemetry.metrics() if self.telemetry is not None and in_game else None
         self._shard = (log.shard or (self._metrics.shard if self._metrics else "")) if log is not None else ""
 
     def _head(self) -> int:
         """Höhe des Kopfs, mit eingeblendeter Server-Zeile etwas mehr."""
-        return H_COMPACT + (H_SERVER if self._server_line else 0)
+        if not self._server_line:
+            return H_COMPACT
+        return H_COMPACT + H_SERVER + (H_SERVER_TILES if self._server_tiles else 0)
 
     def _stats(self, game: str, channel: str) -> tuple[dict, list[float], Optional[float]]:
         """Tagessummen, Session-Längen und Beginn der ersten Session (inkl. der laufenden).
@@ -653,7 +670,9 @@ class Overlay(QtWidgets.QWidget):
             p.drawLine(QPointF(PAD, y), QPointF(W - PAD, y))
 
     def _paint_server(self, p: QtGui.QPainter) -> None:
-        """Shard links, Server-FPS in der Mitte, Ping rechts; ohne Telemetrie nur der Shard."""
+        """Shard links, Server-FPS in der Mitte, Ping rechts; ohne Telemetrie nur der Shard.
+
+        Mit Kacheln: Shard links, Zeit darauf rechts, die Werte in der Reihe darunter."""
         p.setPen(QtGui.QPen(rgba(CYAN, 40), 1))
         p.drawLine(QPointF(PAD, H_COMPACT - 5), QPointF(W - PAD, H_COMPACT - 5))
         lf, vf = font(8, QtGui.QFont.Weight.DemiBold, 1.4), font(12, QtGui.QFont.Weight.DemiBold)
@@ -674,6 +693,18 @@ class Overlay(QtWidgets.QWidget):
         if self._menu == gamelog.MENU or not (self._shard or self._metrics):
             text = tr("hud.no_server") if self._menu == gamelog.MENU else "–"
             return draw(15, tr("hud.server"), text, MUTED)
+        if self._s.server_tiles:
+            right = W - 16.0
+            if self._shard_since is not None:
+                value = fmt_hm(max(0.0, time.time() - self._shard_since))
+                right -= width(tr("hud.shard_for"), value)
+                draw(right, tr("hud.shard_for"), value, TEXT)
+            room = right - 15 - width(tr("hud.shard"), "") - 10
+            draw(15, tr("hud.shard"), vm.elidedText(gamelog.short_shard(self._shard) or "–",
+                                                    Qt.TextElideMode.ElideMiddle, int(room)), TEXT)
+            if self._server_tiles:
+                self._paint_server_tiles(p, y + 8)
+            return
         m = self._metrics
         fps = m.server_fps if m else None
         ping = m.ping_ms if m else None
@@ -681,15 +712,40 @@ class Overlay(QtWidgets.QWidget):
         if ping is not None:
             value = f"{ping:.0f} ms"
             right -= width(tr("hud.ping"), value)
-            draw(right, tr("hud.ping"), value, GREEN if ping < 80 else AMBER if ping < 150 else RED)
+            draw(right, tr("hud.ping"), value, _ping_color(ping))
         shard = gamelog.short_shard(self._shard) or "–"
         shard = vm.elidedText(shard, Qt.TextElideMode.ElideMiddle, 200 if m is None else 62)
         left = 15 + width(tr("hud.shard"), shard)
         draw(15, tr("hud.shard"), shard, TEXT)
         if fps is not None:
             value = f"{fps:.0f} FPS"
-            draw((left + right - width(tr("hud.server"), value)) / 2, tr("hud.server"), value,
-                 GREEN if fps >= 20 else AMBER if fps >= 10 else RED)
+            draw((left + right - width(tr("hud.server"), value)) / 2, tr("hud.server"), value, _fps_color(fps))
+
+    def _paint_server_tiles(self, p: QtGui.QPainter, top: float) -> None:
+        m = self._metrics or Metrics()
+        fps, ping, loss, own = m.server_fps, m.ping_ms, m.loss_percent, m.client_fps
+        items = (
+            (tr("hud.server"), fps, "FPS", _fps_color),
+            (tr("hud.ping"), ping, "ms", _ping_color),
+            (tr("hud.loss"), loss, "%", lambda v: GREEN if v < 1 else AMBER if v < 5 else RED),
+            (tr("hud.own_fps"), own, "FPS", lambda v: TEXT))
+        gap = 6.0
+        w = (W - 2 * PAD - gap * (len(items) - 1)) / len(items)
+        for i, (label, value, unit, color_of) in enumerate(items):
+            r = QRectF(PAD + i * (w + gap), top, w, 34)
+            color = MUTED if value is None else color_of(value)
+            path = chamfer(r, 5)
+            p.fillPath(path, rgba(CYAN, 18))
+            p.setPen(QtGui.QPen(rgba(color, 110), 1))
+            p.drawPath(path)
+            p.setFont(font(8, QtGui.QFont.Weight.DemiBold, 1.0))
+            p.setPen(rgba(MUTED))
+            p.drawText(QPointF(r.left() + 7, r.top() + 13), label)
+            p.setFont(font(13, QtGui.QFont.Weight.DemiBold))
+            p.setPen(rgba(color))
+            # kleiner Verlust soll nicht als 0 % erscheinen
+            text = "–" if value is None else f"{value:.1f} {unit}" if unit == "%" and 0.05 <= value < 9.95 else f"{value:.0f} {unit}"
+            p.drawText(QPointF(r.left() + 7, r.top() + 28), text)
 
     def _paint_anti_afk(self, p: QtGui.QPainter) -> None:
         """Je Anti-AFK-Aktion ein Ring, der sich bis zum nächsten Senden füllt.
@@ -1096,7 +1152,7 @@ class Overlay(QtWidgets.QWidget):
         self._check(menu, tr("menu.hide_offline"), s.hide_when_offline,
                     lambda on: self._set("hide_when_offline", on))
         self._check(menu, tr("menu.count_menu"), s.count_menu, self._set_count_menu)
-        self._check(menu, tr("menu.server_hud"), s.server_hud, lambda on: self._set("server_hud", on))
+        self._server_menu(menu.addMenu(tr("menu.server_hud")))
         self._afk_menu(menu.addMenu(tr("menu.afk")))
         if antiafk.SUPPORTED:
             self._anti_afk_menu(menu.addMenu(tr("menu.anti_afk")))
@@ -1126,6 +1182,21 @@ class Overlay(QtWidgets.QWidget):
         self._s.afk_minutes = minutes
         self._tracker.afk_s = minutes * 60.0
         self._changed()
+
+    def _server_menu(self, menu: QtWidgets.QMenu) -> None:
+        s = self._s
+        group = QtGui.QActionGroup(menu)
+        for text, on, tiles in (("server.off", False, s.server_tiles), ("server.line", True, False),
+                                ("server.tiles", True, True)):
+            act = menu.addAction(tr(text))
+            act.setCheckable(True)
+            act.setChecked(s.server_hud == on and (not on or s.server_tiles == tiles))
+            act.setActionGroup(group)
+            act.triggered.connect(lambda _c=False, o=on, k=tiles: self._set_server(o, k))
+
+    def _set_server(self, on: bool, tiles: bool) -> None:
+        self._s.server_tiles = tiles
+        self._set("server_hud", on)
 
     def _set_count_menu(self, on: bool) -> None:
         self._tracker.count_menu = on

@@ -144,7 +144,7 @@ prochain démarrage.
 | Laisser passer les clics | les clics traversent l'overlay vers le jeu. Ne se désactive plus que via l'**icône de notification** ou le [raccourci](#raccourcis-clavier). |
 | Afficher seulement pendant qu'un jeu tourne | l'overlay se masque automatiquement hors ligne |
 | Compter le menu principal et le chargement | désactivé : seul le temps en jeu compte, voir [Comment le temps est compté](#comment-le-temps-est-compté) |
-| Affichage serveur | ligne avec shard, FPS du serveur et ping, voir [Affichage serveur](#affichage-serveur) |
+| Affichage serveur | ligne ou tuiles avec shard, FPS du serveur et ping, voir [Affichage serveur](#affichage-serveur) |
 | Détection AFK | ne pas compter le temps sans saisie, voir [Détection AFK](#détection-afk) |
 | Raccourcis clavier … | touches globales pour afficher/masquer, voir [Raccourcis clavier](#raccourcis-clavier) |
 | Lancer avec Windows / Lancer à la connexion | démarrage automatique à la connexion (sans droits d'administrateur) |
@@ -276,6 +276,14 @@ Menu → « Affichage serveur » ajoute une ligne sous l'horloge pendant que Sta
 - **SHARD :** région et numéro, p. ex. `EU 110`. Survolez la ligne pour voir l'identifiant complet.
 - **SERVEUR :** FPS du serveur (vert à partir de 20, jaune à partir de 10, rouge en dessous).
 - **PING :** vert sous 80 ms, jaune sous 150 ms, rouge au-dessus.
+
+Au choix : **Désactivé**, **Une ligne** ou **Tuiles**. Les tuiles affichent en plus :
+
+- **DEPUIS :** depuis combien de temps vous êtes sur ce shard.
+- **PERTE :** perte de paquets (vert sous 1 %, jaune sous 5 %, rouge au-dessus).
+- **JEU :** vos propres FPS.
+
+Dans le menu principal, pendant le chargement et sans télémétrie, seule la ligne est affichée.
 
 Le shard figure toujours dans le `Game.log`. Les FPS et le ping viennent uniquement de la télémétrie du
 jeu. S'ils manquent, ajoutez ces lignes au fichier `user.cfg` du dossier du canal (p. ex. `LIVE`) et

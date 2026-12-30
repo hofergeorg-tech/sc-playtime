@@ -5,6 +5,12 @@
 Wszystkie istotne zmiany w SC Playtime. Format oparty na
 [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/).
 
+## [1.8.0] – 2026-12-30
+
+### Nowości
+- **Dane serwera w kafelkach:** Menu → „Dane serwera” ma teraz opcje Wyłączone, Jeden wiersz i Kafelki.
+  Kafelki pokazują dodatkowo utratę pakietów, twoje FPS i czas spędzony na shardzie.
+
 ## [1.7.0] – 2026-12-30
 
 ### Nowości

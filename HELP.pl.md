@@ -143,7 +143,7 @@ następnym uruchomieniu.
 | Przepuszczaj kliknięcia | kliknięcia przechodzą przez nakładkę do gry. Wyłączyć można to tylko przez **ikonę w zasobniku** lub [skrót](#skróty-klawiszowe). |
 | Pokazuj tylko, gdy gra jest uruchomiona | nakładka sama się ukrywa, gdy nie grasz |
 | Licz menu główne i ładowanie | wyłączone: liczy się tylko czas w grze, zobacz [Jak liczony jest czas](#jak-liczony-jest-czas) |
-| Dane serwera | wiersz z shardem, FPS serwera i pingiem, zobacz [Dane serwera](#dane-serwera) |
+| Dane serwera | wiersz lub kafelki z shardem, FPS serwera i pingiem, zobacz [Dane serwera](#dane-serwera) |
 | Wykrywanie AFK | nie liczyć czasu bez aktywności, zobacz [Wykrywanie AFK](#wykrywanie-afk) |
 | Skróty klawiszowe … | globalne klawisze do pokazywania/ukrywania, zobacz [Skróty klawiszowe](#skróty-klawiszowe) |
 | Uruchamiaj z Windows / Uruchamiaj po zalogowaniu | autostart po zalogowaniu (bez uprawnień administratora) |
@@ -271,6 +271,14 @@ Menu → „Dane serwera” dodaje wiersz pod zegarem, gdy działa Star Citizen:
 - **SHARD:** region i numer, np. `EU 110`. Najedź myszą na wiersz, aby zobaczyć pełny identyfikator.
 - **SERWER:** FPS serwera (zielony od 20, żółty od 10, poniżej czerwony).
 - **PING:** zielony poniżej 80 ms, żółty poniżej 150 ms, powyżej czerwony.
+
+Do wyboru: **Wyłączone**, **Jeden wiersz** i **Kafelki**. Kafelki pokazują dodatkowo:
+
+- **OD:** jak długo jesteś na tym shardzie.
+- **STRATY:** utrata pakietów (zielony poniżej 1 %, żółty poniżej 5 %, powyżej czerwony).
+- **GRA:** twoje własne FPS.
+
+W menu głównym, podczas ładowania i bez telemetrii widać tylko wiersz.
 
 Shard zawsze jest w `Game.log`. FPS i ping podaje tylko telemetria gry. Jeśli ich brakuje, dodaj te
 wiersze do `user.cfg` w folderze kanału (np. `LIVE`) i uruchom grę ponownie:

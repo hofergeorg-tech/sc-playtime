@@ -1,4 +1,4 @@
-"""Server-FPS und Ping aus Star Citizens lokaler Game-Telemetrie (gRPC, ab 5.0) – nur lesend.
+"""Leistungswerte (Server-FPS, Ping, Paketverlust, eigene FPS) aus Star Citizens lokaler Game-Telemetrie (gRPC, ab 5.0) – nur lesend.
 
 Das Spiel bietet auf diesem PC einen Dienst an, wenn die Game-Telemetrie eingeschaltet ist. Die
 Leistungswerte schickt es nur mit ``server.game.telemetry.debug.displayinfo``. Gelesen wird
@@ -35,6 +35,8 @@ class Metrics:
     server_fps: Optional[float] = None
     ping_ms: Optional[float] = None
     shard: str = ""
+    loss_percent: Optional[float] = None
+    client_fps: Optional[float] = None
 
 
 def local_target(address: str) -> str:
@@ -115,10 +117,13 @@ def parse_frame(data: bytes) -> Optional[Metrics]:
             return None
         network, server, shard = _message(debug, 7), _message(debug, 8), _message(debug, 10)
 
-        def first(block: Optional[bytes]) -> Optional[float]:
-            return next((v for n, v in _fields(block or b"") if n == 1 and isinstance(v, float)), None)
+        def number(block: Optional[bytes], field: int = 1) -> Optional[float]:
+            return next((v for n, v in _fields(block or b"") if n == field and isinstance(v, float)), None)
 
-        return Metrics(first(server), first(network), (shard or b"").decode("utf-8", "replace")[:120])
+        # 0 schickt Protobuf nicht mit: Netzwerkwerte ohne Verlust heißen 0 %
+        loss = None if network is None else number(network, 2) or 0.0
+        return Metrics(number(server), number(network), (shard or b"").decode("utf-8", "replace")[:120],
+                       loss, number(debug))
     except (ValueError, IndexError, struct.error):
         return None
 
