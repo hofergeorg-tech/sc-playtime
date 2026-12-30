@@ -68,9 +68,9 @@ def _timestamp(raw: bytes) -> float:
 class GameLog:
     """Das Log eines Spielstarts. :meth:`update` liest nur, was seit dem letzten Mal dazukam."""
 
-    def __init__(self, folder: Path, started: Optional[float]) -> None:
+    def __init__(self, folder: Path, started: Optional[float], path: Optional[Path] = None) -> None:
         self.folder = folder
-        self._path = folder / "Game.log"
+        self._path = path or folder / "Game.log"
         self._started = started
         self._offset = 0
         self._reset()
@@ -78,6 +78,7 @@ class GameLog:
     def _reset(self) -> None:
         self._offset = 0
         self.phase: Optional[Phase] = None
+        self.history: list[Phase] = []
         self.shard = ""
         self.address = ""  # host:port der Telemetrie, "" = läuft nicht
 
@@ -132,7 +133,8 @@ class GameLog:
         try:
             self.phase = Phase(state, _timestamp(raw))
         except ValueError:
-            pass
+            return
+        self.history.append(self.phase)
 
     def current(self, now: float) -> Optional[Phase]:
         """Phase jetzt; ``None`` = das Log verrät nichts (dann zählt die ganze Programmlaufzeit)."""

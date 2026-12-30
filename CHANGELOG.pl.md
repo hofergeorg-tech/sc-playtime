@@ -11,6 +11,9 @@ Wszystkie istotne zmiany w SC Playtime. Format oparty na
 - **Dane serwera** (domyślnie wyłączone): Menu → „Dane serwera” dodaje wiersz z shardem, FPS serwera i
   pingiem. Shard pochodzi z `Game.log`, a FPS i ping z telemetrii Star Citizen, jeśli jest włączona.
   Najedź myszą na wiersz, aby zobaczyć pełny identyfikator.
+- **Czyszczenie starych sesji:** Menu → Dane → „Usuń czas w menu ze starych sesji …” odczytuje
+  logi z `logbackups` i skraca wcześniejsze sesje do czasu w grze, z podglądem i kopią zapasową.
+  Sesje bez logu pozostają bez zmian.
 
 ### Zmieniono
 - **Liczy się tylko czas w grze:** menu główne i ekran ładowania Star Citizen nie są już liczone. Zegar

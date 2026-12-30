@@ -9,12 +9,13 @@ import unittest
 from concurrent import futures
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from sc_playtime import gamelog, telemetry  # noqa: E402
-from sc_playtime.store import Store  # noqa: E402
+from sc_playtime import gamelog, telemetry, trim  # noqa: E402
+from sc_playtime.store import SessionRow, Store  # noqa: E402
 from sc_playtime.tracker import Game, Tracker  # noqa: E402
 
 T0 = 1_798_000_000.0
@@ -254,6 +255,66 @@ class GameLogTest(unittest.TestCase):
         for long, short in (("pub_euw1b_13459838_110", "EU 110"), ("ptu_use1b_1_020", "US 020"),
                             ("pub_apse2a_1_030", "AUS 030"), ("pub_ape1a_1_030", "ASIA 030"), ("neu", "neu")):
             self.assertEqual(gamelog.short_shard(long), short)
+
+
+class TrimTest(unittest.TestCase):
+    """Menüzeit nachträglich aus alten Sessions entfernen."""
+
+    def test_old_sessions_are_cut_to_time_in_game(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            live = Path(d) / "LIVE"
+            (live / "logbackups").mkdir(parents=True)
+
+            def backup(name: str, text: str, ended: float) -> None:
+                f = live / "logbackups" / name
+                f.write_bytes(text.encode())
+                os.utime(f, (T0 + ended,) * 2)
+
+            backup("a.log", menu(30) + join(60) + ingame(100) + menu(1000) + ingame(1500) + menu(2000), 2100)
+            backup("b.log", menu(5030), 6000)  # nur Menü
+            backup("c.log", "<2030-01-01T00:00:00.000Z> unlesbar\r\n", 8000)
+            store = Store(Path(d) / "p.db")
+            old = [("LIVE", 0, 2100, "crash"), ("LIVE", 5000, 6000, "quit"), ("LIVE", 7000, 8000, ""),
+                   ("LIVE", 90000, 91000, ""), ("PTU", 0, 2100, "")]
+            store.insert([SessionRow(0, SC, c, T0 + s, T0 + e, "5.0", r) for c, s, e, r in old])
+            tracker = Tracker(store, [])
+            plan = trim.plan(tracker.rows(), [live])
+            self.assertEqual((len(plan.changes), round(plan.removed), plan.unknown), (2, 700 + 1000, 2))
+            tracker.replace_sessions(plan.changes)
+            self.assertEqual([(r.channel, round(r.start - T0), round(r.end - T0), r.reason) for r in tracker.rows()],
+                             [("PTU", 0, 2100, ""), ("LIVE", 100, 1000, ""), ("LIVE", 1500, 2000, "crash"),
+                              ("LIVE", 7000, 8000, ""), ("LIVE", 90000, 91000, "")])
+            self.assertEqual(trim.plan(tracker.rows(), [live]).changes, [])  # zweites Mal: nichts zu tun
+            store.close()
+
+    def test_menu_entry_asks_backs_up_and_applies(self) -> None:
+        from PySide6 import QtWidgets
+
+        from sc_playtime.settings import Settings
+        from sc_playtime.ui import Overlay
+
+        QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        with tempfile.TemporaryDirectory() as d:
+            live = Path(d) / "LIVE"
+            (live / "logbackups").mkdir(parents=True)
+            f = live / "logbackups" / "a.log"
+            f.write_bytes((menu(30) + ingame(100)).encode())
+            os.utime(f, (T0 + 500,) * 2)
+            store = Store(Path(d) / "p.db")
+            store.insert([SessionRow(0, SC, "LIVE", T0, T0 + 500)])
+            overlay = Overlay(Tracker(store, []), Settings(), lambda: None)
+            overlay.log_dirs = lambda: [live]
+            backups = []
+            overlay.backup_now = lambda: backups.append(1)
+            box = QtWidgets.QMessageBox
+            answers = [box.StandardButton.No, box.StandardButton.Yes]
+            with mock.patch.object(box, "question", side_effect=answers), mock.patch.object(box, "information"):
+                overlay._trim()
+                self.assertEqual((store.all()[0].start, backups), (T0, []))
+                overlay._trim()
+            self.assertEqual((store.all()[0].start, backups), (T0 + 100, [1]))
+            overlay.deleteLater()
+            store.close()
 
 
 def _field(number: int, data) -> bytes:

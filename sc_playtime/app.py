@@ -68,10 +68,12 @@ def main() -> int:
     # eigene Anti-AFK-Eingaben zählen nicht als Aktivität
     tracker = Tracker(store, settings.game_list(), idle=anti_afk.idle_seconds,
                       afk_s=settings.afk_minutes * 60.0, on_dir=remember_dir, count_menu=settings.count_menu)
+    def log_dirs() -> list[Path]:
+        return list({d.resolve() for d in [Path(d) for d in settings.game_dirs] + endings.default_dirs()})
+
     # Ältere Sessions ohne Ende-Angabe (Absturz/Server/beendet) aus Star Citizens gesicherten Logs nachtragen
     try:
-        dirs = [Path(d) for d in settings.game_dirs] + endings.default_dirs()
-        tracker.set_reasons(endings.backfill(tracker.rows(), dirs))
+        tracker.set_reasons(endings.backfill(tracker.rows(), log_dirs()))
     except (OSError, sqlite3.Error):
         pass
     tracker.poll()
@@ -80,6 +82,7 @@ def main() -> int:
     overlay.anti_afk = anti_afk
     telemetry = Telemetry()
     overlay.telemetry = telemetry
+    overlay.log_dirs = log_dirs
     overlay.games_changed.connect(lambda: tracker.set_games(settings.game_list()))
 
     backups = backup.backup_dir(folder)

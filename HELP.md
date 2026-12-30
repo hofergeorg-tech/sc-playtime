@@ -373,6 +373,9 @@ show up as soon as you add the game with the same name.
 - **Star Citizen:** counting starts when the loading screen is gone and stops when you return to the
   main menu (from `Game.log`). Each stay in the game is its own session; the clock continues after a
   visit to the menu. If the log can't be read, the whole running time counts.
+- **Clean up old sessions:** Menu → Data → "Remove menu time from old sessions …" reads the logs in
+  `logbackups` and cuts earlier sessions to the time in game – with a preview and a backup first.
+  Sessions without a log stay unchanged.
 
 ## Updates
 

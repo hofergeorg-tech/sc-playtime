@@ -383,6 +383,9 @@ sesiones se guardan y aparecen en cuanto añadas el juego con el mismo nombre.
 - **Star Citizen:** se cuenta desde que desaparece la pantalla de carga hasta que vuelves al menú
   principal (según el `Game.log`). Cada estancia en el juego es una sesión; el reloj sigue tras pasar
   por el menú. Si no se puede leer el registro, cuenta todo el tiempo de ejecución.
+- **Limpiar sesiones antiguas:** Menú → Datos → «Quitar el tiempo de menú de sesiones antiguas …»
+  lee los registros de `logbackups` y reduce las sesiones anteriores al tiempo en el juego, con vista
+  previa y copia de seguridad. Las sesiones sin registro no cambian.
 
 ## Actualizaciones
 

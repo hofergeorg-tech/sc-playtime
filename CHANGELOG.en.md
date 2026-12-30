@@ -11,6 +11,9 @@ All notable changes to SC Playtime. Format based on
 - **Server display** (off by default): Menu → "Server display" adds a line with shard, server FPS and
   ping. The shard comes from `Game.log`, FPS and ping from Star Citizen's game telemetry if it is
   turned on. Hover over the line to see the full shard ID.
+- **Clean up old sessions:** Menu → Data → "Remove menu time from old sessions …" reads the logs in
+  `logbackups` and cuts earlier sessions to the time in game – with a preview and a backup first.
+  Sessions without a log stay unchanged.
 
 ### Changed
 - **Only time in game counts:** Star Citizen's main menu and loading screen no longer count. The clock

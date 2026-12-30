@@ -380,6 +380,9 @@ zapisane i pojawią się, gdy dodasz grę o tej samej nazwie.
 - **Star Citizen:** czas liczy się od zniknięcia ekranu ładowania do powrotu do menu głównego (na
   podstawie `Game.log`). Każdy pobyt w grze to osobna sesja; po wizycie w menu zegar liczy dalej. Jeśli
   logu nie da się odczytać, liczy się cały czas działania.
+- **Czyszczenie starych sesji:** Menu → Dane → „Usuń czas w menu ze starych sesji …” odczytuje
+  logi z `logbackups` i skraca wcześniejsze sesje do czasu w grze, z podglądem i kopią zapasową.
+  Sesje bez logu pozostają bez zmian.
 
 ## Aktualizacje
 

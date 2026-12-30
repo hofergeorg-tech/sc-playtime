@@ -382,6 +382,9 @@ lo stesso nome.
 - **Star Citizen:** si conta da quando sparisce la schermata di caricamento fino al ritorno al menu
   principale (dal `Game.log`). Ogni permanenza in gioco è una sessione; l'orologio riprende dopo un
   passaggio nel menu. Se il log non è leggibile, conta tutto il tempo di esecuzione.
+- **Ripulire le vecchie sessioni:** Menu → Dati → «Rimuovi il tempo nel menu dalle vecchie sessioni …»
+  legge i log in `logbackups` e riduce le sessioni precedenti al tempo in gioco, con anteprima e backup.
+  Le sessioni senza log restano invariate.
 
 ## Aggiornamenti
 

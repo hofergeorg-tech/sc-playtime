@@ -12,6 +12,9 @@ Alle nennenswerten Änderungen an SC Playtime. Format angelehnt an
   Server-FPS und Ping ein. Der Shard kommt aus dem `Game.log`, FPS und Ping aus der
   Game-Telemetrie von Star Citizen, sofern sie eingeschaltet ist. Die Maus auf der Zeile zeigt die
   vollständige Shard-Kennung.
+- **Alte Sessions bereinigen:** Menü → Daten → „Menüzeit aus alten Sessions entfernen …“ liest die Logs in
+  `logbackups` und kürzt frühere Sessions auf die Zeit im Spiel – mit Vorschau und Sicherung vorher.
+  Sessions ohne Log bleiben unverändert.
 
 ### Geändert
 - **Spielzeit zählt erst im Spiel:** Hauptmenü und Ladebildschirm von Star Citizen zählen nicht

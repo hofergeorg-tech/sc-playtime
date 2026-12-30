@@ -386,6 +386,9 @@ demselben Namen hinzufügst.
 - **Star Citizen:** Gezählt wird erst, wenn der Ladebildschirm weg ist, bis du ins Hauptmenü
   zurückkehrst (aus dem `Game.log`). Jeder Aufenthalt im Spiel ist eine eigene Session, die Uhr zählt
   nach einem Menü-Besuch weiter. Ist das Log nicht lesbar, zählt die ganze Laufzeit.
+- **Alte Sessions bereinigen:** Menü → Daten → „Menüzeit aus alten Sessions entfernen …“ liest die Logs in
+  `logbackups` und kürzt frühere Sessions auf die Zeit im Spiel – mit Vorschau und Sicherung vorher.
+  Sessions ohne Log bleiben unverändert.
 
 ## Updates
 

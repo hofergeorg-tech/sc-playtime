@@ -11,6 +11,7 @@ import ctypes
 import math
 import sqlite3
 import sys
+import threading
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -19,7 +20,7 @@ from typing import TYPE_CHECKING, Callable, Optional
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from . import __version__, antiafk, autostart, backup, dialogs, docs, export, gamelog, i18n, merge
+from . import __version__, antiafk, autostart, backup, dialogs, docs, export, gamelog, i18n, merge, trim
 from .docs import resource
 from .i18n import tr
 from .settings import Settings, data_dir
@@ -299,6 +300,7 @@ class Overlay(QtWidgets.QWidget):
         # von app.py gesetzt: Sicherung jetzt anlegen (→ Pfad), Tastenkürzel neu registrieren (→ id: ok)
         self.backup_now: Optional[Callable[[], Path]] = None
         self.merge_rows: Optional[Callable[[list], None]] = None  # Sessions eines anderen PCs einfügen
+        self.log_dirs: Callable[[], list[Path]] = lambda: []  # Channel-Ordner von Star Citizen
         self.apply_hotkeys: Callable[[], dict[int, bool]] = lambda: {}
         self.anti_afk: Optional[antiafk.AntiAfk] = None  # von app.py gesetzt (Ringe neben der Uhr)
 
@@ -1176,6 +1178,8 @@ class Overlay(QtWidgets.QWidget):
         menu.addSeparator()
         if self.merge_rows is not None:
             menu.addAction(tr("menu.merge"), self._merge)
+        if self.log_dirs():
+            menu.addAction(tr("menu.trim"), self._trim)
         menu.addAction(tr("menu.data_folder"), lambda: _open_folder(data_dir()))
 
     # --- Auswertung, Sessions, Daten -----------------------------------------
@@ -1239,6 +1243,45 @@ class Overlay(QtWidgets.QWidget):
             return
         self.refresh()
         QtWidgets.QMessageBox.information(None, tr("merge.title"), tr("merge.done", count=len(plan.new)))
+
+    def _trim(self) -> None:
+        """Menü- und Ladezeit nachträglich aus alten Sessions nehmen, soweit es dazu noch Logs gibt."""
+        rows = [r for r in self._tracker.rows() if not self._tracker.is_live(r.id)]
+        dirs = self.log_dirs()
+        result: list[trim.TrimPlan] = []
+        progress = QtWidgets.QProgressDialog(tr("trim.reading"), "", 0, 0)
+        progress.setWindowTitle(tr("trim.title"))
+        progress.setCancelButton(None)
+        progress.setWindowModality(Qt.WindowModality.ApplicationModal)
+        progress.setMinimumDuration(0)
+        progress.show()
+        worker = threading.Thread(target=lambda: result.append(trim.plan(rows, dirs)), daemon=True)
+        worker.start()
+        loop = QtCore.QEventLoop()
+        timer = QtCore.QTimer(interval=100, timeout=lambda: worker.is_alive() or loop.quit())
+        timer.start()
+        loop.exec()
+        timer.stop()
+        progress.close()
+        if not result:
+            return
+        found = result[0]
+        if not found.changes:
+            QtWidgets.QMessageBox.information(None, tr("trim.title"), tr("trim.nothing"))
+            return
+        answer = QtWidgets.QMessageBox.question(None, tr("trim.title"), tr(
+            "trim.confirm", count=len(found.changes), removed=fmt_hm(found.removed), unknown=found.unknown))
+        if answer != QtWidgets.QMessageBox.StandardButton.Yes:
+            return
+        try:
+            if self.backup_now is not None:
+                self.backup_now()
+            self._tracker.replace_sessions(found.changes)
+        except (OSError, sqlite3.Error) as exc:
+            QtWidgets.QMessageBox.warning(None, tr("trim.title"), tr("merge.failed", error=exc))
+            return
+        self.refresh()
+        QtWidgets.QMessageBox.information(None, tr("trim.title"), tr("trim.done", removed=fmt_hm(found.removed)))
 
     def _backup_now(self) -> None:
         try:

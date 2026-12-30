@@ -11,6 +11,9 @@ Toutes les modifications notables de SC Playtime. Format inspiré de
 - **Affichage serveur** (désactivé par défaut) : Menu → « Affichage serveur » ajoute une ligne avec le
   shard, les FPS du serveur et le ping. Le shard vient du `Game.log`, les FPS et le ping de la
   télémétrie de Star Citizen si elle est activée. Survolez la ligne pour voir l'identifiant complet.
+- **Nettoyer les anciennes sessions :** Menu → Données → « Retirer le temps de menu des anciennes sessions … »
+  lit les journaux de `logbackups` et réduit les sessions passées au temps en jeu, avec aperçu et
+  sauvegarde préalable. Les sessions sans journal restent inchangées.
 
 ### Modifié
 - **Seul le temps en jeu compte :** le menu principal et l'écran de chargement de Star Citizen ne

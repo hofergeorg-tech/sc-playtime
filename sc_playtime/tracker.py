@@ -255,6 +255,10 @@ class Tracker:
         for r in self._rows:
             if r.id in live_ids:
                 self._live[live_ids[r.id]] = r
+            for waiting in (self._paused, self._menu):
+                for name, old in waiting.items():
+                    if old.id == r.id:
+                        waiting[name] = r
         self.revision += 1
 
     def flush(self) -> None:
@@ -278,6 +282,21 @@ class Tracker:
                 r.start, r.end = start, end
         self._rows.sort(key=lambda r: r.start)
         self.revision += 1
+
+    def replace_sessions(self, changes: Iterable[tuple[int, list[tuple[float, float]]]]) -> None:
+        """Sessions auf Abschnitte kürzen (:mod:`trim`); ohne Abschnitte entfällt die Session."""
+        by_id = {r.id: r for r in self._rows}
+        for session_id, spans in changes:
+            row = by_id.get(session_id)
+            if row is None or self.is_live(session_id):
+                continue
+            if not spans:
+                self._store.delete(session_id)
+                continue
+            # Der letzte Abschnitt bleibt die Session mit ihrer Ende-Angabe
+            self._store.insert([SessionRow(0, row.game, row.channel, s, e, row.version) for s, e in spans[:-1]])
+            self._store.update(session_id, *spans[-1])
+        self.reload()
 
     def delete_session(self, session_id: int) -> None:
         if self.is_live(session_id):

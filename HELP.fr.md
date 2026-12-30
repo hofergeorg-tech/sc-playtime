@@ -388,6 +388,9 @@ sont enregistrées et apparaissent dès que vous ajoutez le jeu sous le même no
 - **Star Citizen :** le temps compte dès que l'écran de chargement disparaît et jusqu'au retour au menu
   principal (d'après le `Game.log`). Chaque séjour en jeu est une session ; l'horloge reprend après un
   passage au menu. Si le journal est illisible, toute la durée d'exécution compte.
+- **Nettoyer les anciennes sessions :** Menu → Données → « Retirer le temps de menu des anciennes sessions … »
+  lit les journaux de `logbackups` et réduit les sessions passées au temps en jeu, avec aperçu et
+  sauvegarde préalable. Les sessions sans journal restent inchangées.
 
 ## Mises à jour
 
