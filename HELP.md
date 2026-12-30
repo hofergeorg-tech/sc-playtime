@@ -16,6 +16,7 @@ your statistics. It runs on **Windows** and **Linux**.
 - [Channels (LIVE, PTU, …)](#channels-live-ptu-)
 - [Analysis (heatmap, day timeline, patches)](#analysis-heatmap-day-timeline-patches)
 - [Editing sessions](#editing-sessions)
+- [Server display](#server-display)
 - [AFK detection](#afk-detection)
 - [Anti-AFK](#anti-afk)
 - [Hotkeys](#hotkeys)
@@ -59,7 +60,7 @@ exits immediately so nothing is counted twice.
 | --- | --- |
 | Dot at the top left | pulses green while the game is running; yellow when AFK; grey when offline |
 | Game name | the displayed game, next to it the channel (e.g. **LIVE**) |
-| **IN GAME** / **AFK** / **OFFLINE** | status at the top right (AFK see [AFK detection](#afk-detection)) |
+| **IN GAME** / **IN MENU** / **LOADING** / **AFK** / **OFFLINE** | status at the top right (AFK see [AFK detection](#afk-detection)) |
 | Large clock | length of the running session; when offline, the length of the last one |
 | TODAY / WEEK | played today and since Monday of this week |
 
@@ -139,6 +140,8 @@ start.
 | Lock position | the overlay can no longer be moved |
 | Click-through | mouse clicks pass through the overlay into the game. Can only be turned off via the **tray icon** or the [hotkey](#hotkeys). |
 | Only show while a game is running | the overlay hides itself automatically when offline |
+| Count main menu and loading | off: only time in game counts, see [How time is counted](#how-time-is-counted) |
+| Server display | line with shard, server FPS and ping, see [Server display](#server-display) |
 | AFK detection | don't count time without input, see [AFK detection](#afk-detection) |
 | Hotkeys … | global keys to show/hide, see [Hotkeys](#hotkeys) |
 | Start with Windows / Start on login | autostart on login (no admin rights needed) |
@@ -258,6 +261,24 @@ it to fix mistakes, e.g. when the PC was in standby while the game was open:
 
 The running session (green, "running") is locked until the game is closed.
 
+## Server display
+
+Menu → "Server display" adds a line below the clock while Star Citizen is running:
+
+- **SHARD:** region and number, e.g. `EU 110`. Hover over the line to see the full ID.
+- **SERVER:** the server's FPS (green from 20, yellow from 10, red below).
+- **PING:** green below 80 ms, yellow below 150 ms, red above.
+
+The shard is always in `Game.log`. FPS and ping only come from the game telemetry. If they are missing,
+add these lines to `user.cfg` in the channel folder (e.g. `LIVE`) and restart the game:
+
+```
+server.game.telemetry.enabled = 1
+server.game.telemetry.debug.displayinfo = 1
+```
+
+SC Playtime only reads there and only connects within this PC.
+
 ## AFK detection
 
 **Menu → AFK detection** lets you exclude time without input: **Off** (default) or
@@ -349,6 +370,9 @@ show up as soon as you add the game with the same name.
 - The end of the session is saved every 30 seconds. If the PC crashes, at most those 30
   seconds are lost.
 - Sessions across midnight (or week/month boundaries) are split proportionally.
+- **Star Citizen:** counting starts when the loading screen is gone and stops when you return to the
+  main menu (from `Game.log`). Each stay in the game is its own session; the clock continues after a
+  visit to the menu. If the log can't be read, the whole running time counts.
 
 ## Updates
 

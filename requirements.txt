@@ -1,1 +1,3 @@
-PySide6>=6.7
+PySide6==6.11.2
+# Server-FPS und Ping aus der Game-Telemetrie von Star Citizen (telemetry.py)
+grpcio==1.85.3

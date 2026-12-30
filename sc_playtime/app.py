@@ -15,6 +15,7 @@ from .antiafk import AntiAfk
 from .hotkeys import Hotkeys
 from .settings import Settings, data_dir
 from .store import Store
+from .telemetry import Telemetry
 from .tracker import Tracker
 from .ui import MENU_QSS, Overlay, TopmostPopups, app_icon, apply_qt_language
 from .update_ui import UpdateManager
@@ -66,7 +67,7 @@ def main() -> int:
     anti_afk = AntiAfk(settings, lambda: [g.exe for g in settings.game_list()])
     # eigene Anti-AFK-Eingaben zählen nicht als Aktivität
     tracker = Tracker(store, settings.game_list(), idle=anti_afk.idle_seconds,
-                      afk_s=settings.afk_minutes * 60.0, on_dir=remember_dir)
+                      afk_s=settings.afk_minutes * 60.0, on_dir=remember_dir, count_menu=settings.count_menu)
     # Ältere Sessions ohne Ende-Angabe (Absturz/Server/beendet) aus Star Citizens gesicherten Logs nachtragen
     try:
         dirs = [Path(d) for d in settings.game_dirs] + endings.default_dirs()
@@ -77,6 +78,8 @@ def main() -> int:
 
     overlay = Overlay(tracker, settings, lambda: settings.save(settings_path))
     overlay.anti_afk = anti_afk
+    telemetry = Telemetry()
+    overlay.telemetry = telemetry
     overlay.games_changed.connect(lambda: tracker.set_games(settings.game_list()))
 
     backups = backup.backup_dir(folder)
@@ -157,6 +160,7 @@ def main() -> int:
 
     def shutdown() -> None:
         hotkeys.stop()
+        telemetry.stop()
         tracker.flush()
         store.close()
         lock.unlock()

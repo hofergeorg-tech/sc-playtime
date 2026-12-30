@@ -16,6 +16,7 @@ Działa w systemach **Windows** i **Linux**.
 - [Kanały (LIVE, PTU, …)](#kanały-live-ptu-)
 - [Analiza (mapa cieplna, przebieg dnia, patche)](#analiza-mapa-cieplna-przebieg-dnia-patche)
 - [Edycja sesji](#edycja-sesji)
+- [Dane serwera](#dane-serwera)
 - [Wykrywanie AFK](#wykrywanie-afk)
 - [Anty-AFK](#anty-afk)
 - [Skróty klawiszowe](#skróty-klawiszowe)
@@ -61,7 +62,7 @@ uruchomienie) od razu się kończy, żeby nic nie zostało policzone podwójnie.
 | --- | --- |
 | Kropka w lewym górnym rogu | pulsuje na zielono, gdy gra działa; żółta przy AFK; szara offline |
 | Nazwa gry | wyświetlana gra, obok kanał (np. **LIVE**) |
-| **W GRZE** / **AFK** / **OFFLINE** | stan w prawym górnym rogu (AFK: zobacz [Wykrywanie AFK](#wykrywanie-afk)) |
+| **W GRZE** / **W MENU** / **ŁADOWANIE** / **AFK** / **OFFLINE** | stan w prawym górnym rogu (AFK: zobacz [Wykrywanie AFK](#wykrywanie-afk)) |
 | Duży zegar | długość bieżącej sesji; offline długość ostatniej sesji |
 | DZIŚ / TYDZIEŃ | czas gry dzisiaj i od poniedziałku tego tygodnia |
 
@@ -141,6 +142,8 @@ następnym uruchomieniu.
 | Zablokuj pozycję | nakładki nie da się już przesunąć |
 | Przepuszczaj kliknięcia | kliknięcia przechodzą przez nakładkę do gry. Wyłączyć można to tylko przez **ikonę w zasobniku** lub [skrót](#skróty-klawiszowe). |
 | Pokazuj tylko, gdy gra jest uruchomiona | nakładka sama się ukrywa, gdy nie grasz |
+| Licz menu główne i ładowanie | wyłączone: liczy się tylko czas w grze, zobacz [Jak liczony jest czas](#jak-liczony-jest-czas) |
+| Dane serwera | wiersz z shardem, FPS serwera i pingiem, zobacz [Dane serwera](#dane-serwera) |
 | Wykrywanie AFK | nie liczyć czasu bez aktywności, zobacz [Wykrywanie AFK](#wykrywanie-afk) |
 | Skróty klawiszowe … | globalne klawisze do pokazywania/ukrywania, zobacz [Skróty klawiszowe](#skróty-klawiszowe) |
 | Uruchamiaj z Windows / Uruchamiaj po zalogowaniu | autostart po zalogowaniu (bez uprawnień administratora) |
@@ -261,6 +264,24 @@ Służy do poprawiania błędów, np. gdy komputer był uśpiony przy otwartej g
 
 Bieżąca sesja (zielona, „trwa”) jest zablokowana do zamknięcia gry.
 
+## Dane serwera
+
+Menu → „Dane serwera” dodaje wiersz pod zegarem, gdy działa Star Citizen:
+
+- **SHARD:** region i numer, np. `EU 110`. Najedź myszą na wiersz, aby zobaczyć pełny identyfikator.
+- **SERWER:** FPS serwera (zielony od 20, żółty od 10, poniżej czerwony).
+- **PING:** zielony poniżej 80 ms, żółty poniżej 150 ms, powyżej czerwony.
+
+Shard zawsze jest w `Game.log`. FPS i ping podaje tylko telemetria gry. Jeśli ich brakuje, dodaj te
+wiersze do `user.cfg` w folderze kanału (np. `LIVE`) i uruchom grę ponownie:
+
+```
+server.game.telemetry.enabled = 1
+server.game.telemetry.debug.displayinfo = 1
+```
+
+SC Playtime tylko odczytuje te dane i łączy się wyłącznie w obrębie tego komputera.
+
 ## Wykrywanie AFK
 
 W **Menu → Wykrywanie AFK** można ustawić, by czas bez aktywności nie był liczony:
@@ -356,6 +377,9 @@ zapisane i pojawią się, gdy dodasz grę o tej samej nazwie.
   te 30 sekund.
 - Sesje przechodzące przez północ (lub granicę tygodnia/miesiąca) są dzielone
   proporcjonalnie.
+- **Star Citizen:** czas liczy się od zniknięcia ekranu ładowania do powrotu do menu głównego (na
+  podstawie `Game.log`). Każdy pobyt w grze to osobna sesja; po wizycie w menu zegar liczy dalej. Jeśli
+  logu nie da się odczytać, liczy się cały czas działania.
 
 ## Aktualizacje
 

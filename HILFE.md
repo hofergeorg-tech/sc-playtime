@@ -16,6 +16,7 @@ Session sowie deine Statistik. Es läuft unter **Windows** und **Linux**.
 - [Channels (LIVE, PTU, …)](#channels-live-ptu-)
 - [Auswertung (Heatmap, Tagesverlauf, Patches)](#auswertung-heatmap-tagesverlauf-patches)
 - [Sessions bearbeiten](#sessions-bearbeiten)
+- [Server-Anzeige](#server-anzeige)
 - [AFK-Erkennung](#afk-erkennung)
 - [Anti-AFK](#anti-afk)
 - [Tastenkürzel](#tastenkürzel)
@@ -60,7 +61,7 @@ Start) beendet sich sofort wieder, damit nichts doppelt gezählt wird.
 | --- | --- |
 | Punkt oben links | pulsiert grün, solange das Spiel läuft; gelb bei AFK; grau, wenn offline |
 | Spielname | das angezeigte Spiel, daneben der Channel (z. B. **LIVE**) |
-| **IM SPIEL** / **AFK** / **OFFLINE** | Status oben rechts (AFK siehe [AFK-Erkennung](#afk-erkennung)) |
+| **IM SPIEL** / **IM MENÜ** / **LÄDT** / **AFK** / **OFFLINE** | Status oben rechts (AFK siehe [AFK-Erkennung](#afk-erkennung)) |
 | große Uhr | Dauer der laufenden Session; offline die Dauer der letzten Session |
 | HEUTE / WOCHE | heute gespielt bzw. seit Montag dieser Woche |
 
@@ -141,6 +142,8 @@ nächsten Start wiederhergestellt.
 | Position sperren | Overlay lässt sich nicht mehr verschieben |
 | Klicks durchlassen | Mausklicks gehen durch das Overlay ins Spiel. Ausschalten nur noch über das **Tray-Icon** oder das [Tastenkürzel](#tastenkürzel). |
 | Nur anzeigen, wenn ein Spiel läuft | Overlay blendet sich offline automatisch aus |
+| Hauptmenü und Laden mitzählen | aus: nur die Zeit im Spiel zählt, siehe [So wird gezählt](#so-wird-gezählt) |
+| Server-Anzeige | Zeile mit Shard, Server-FPS und Ping, siehe [Server-Anzeige](#server-anzeige) |
 | AFK-Erkennung | Zeit ohne Eingabe nicht mitzählen, siehe [AFK-Erkennung](#afk-erkennung) |
 | Tastenkürzel … | globale Tasten zum Ein-/Ausblenden, siehe [Tastenkürzel](#tastenkürzel) |
 | Mit Windows starten / Beim Anmelden starten | Autostart beim Anmelden (ohne Admin-Rechte) |
@@ -264,6 +267,24 @@ Spiel offen war:
 
 Die laufende Session (grün, „läuft“) ist gesperrt, bis das Spiel beendet ist.
 
+## Server-Anzeige
+
+Menü → „Server-Anzeige“ blendet unter der Uhr eine Zeile ein, solange Star Citizen läuft:
+
+- **SHARD:** Region und Nummer, z. B. `EU 110`. Die Maus auf der Zeile zeigt die ganze Kennung.
+- **SERVER:** FPS des Servers (grün ab 20, gelb ab 10, darunter rot).
+- **PING:** grün unter 80 ms, gelb unter 150 ms, darüber rot.
+
+Der Shard steht immer im `Game.log`. FPS und Ping liefert nur die Game-Telemetrie des Spiels. Fehlen
+sie, trage diese Zeilen in die `user.cfg` im Channel-Ordner (z. B. `LIVE`) ein und starte das Spiel neu:
+
+```
+server.game.telemetry.enabled = 1
+server.game.telemetry.debug.displayinfo = 1
+```
+
+SC Playtime liest dort nur und verbindet sich nur innerhalb dieses PCs.
+
 ## AFK-Erkennung
 
 Unter **Menü → AFK-Erkennung** lässt sich einstellen, dass Zeit ohne Eingabe nicht
@@ -362,6 +383,9 @@ demselben Namen hinzufügst.
   höchstens diese 30 Sekunden.
 - Sessions über Mitternacht (oder über Wochen-/Monatsgrenzen) werden anteilig auf die
   Zeiträume verteilt.
+- **Star Citizen:** Gezählt wird erst, wenn der Ladebildschirm weg ist, bis du ins Hauptmenü
+  zurückkehrst (aus dem `Game.log`). Jeder Aufenthalt im Spiel ist eine eigene Session, die Uhr zählt
+  nach einem Menü-Besuch weiter. Ist das Log nicht lesbar, zählt die ganze Laufzeit.
 
 ## Updates
 

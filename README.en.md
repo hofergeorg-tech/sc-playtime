@@ -19,6 +19,8 @@ A mini overlay in Star Citizen HUD style that tracks your playtime – for **Win
   arrows or mouse wheel
 - **Analysis**: heatmap by weekday × hour, playtime per Star Citizen patch
 - **Edit/delete sessions**, **AFK detection** (time without input doesn't count)
+- **only time in game** counts: main menu and loading are left out (can be turned off)
+- **Server display** (optional): shard, server FPS and ping
 - **Export** as CSV/JSON, daily **backup** of the database (7 copies)
 - **Global hotkeys** (Windows) to show/hide and to toggle click-through
 - Transparency: background and overall opacity via separate sliders

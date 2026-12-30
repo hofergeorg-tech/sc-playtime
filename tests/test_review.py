@@ -16,7 +16,7 @@ from sc_playtime.stats import (STREAK_MIN_S, bucket_totals, buckets, daily_total
                                summarize)
 from sc_playtime.store import Store  # noqa: E402
 from sc_playtime.tracker import Game, Tracker  # noqa: E402
-from sc_playtime.updater import matches_checksum, parse_release  # noqa: E402
+from sc_playtime.updater import Release, can_verify, matches_checksum, parse_release  # noqa: E402
 
 
 def _ts(d: date) -> float:
@@ -109,6 +109,13 @@ class UpdateChecksumTest(unittest.TestCase):
         self.assertEqual(rel.sha256, "abcdef")
         self.assertIsNone(parse_release({"tag_name": "v1", "assets": []}).sha256)
 
+    def test_self_update_needs_checksum_and_own_repo(self) -> None:
+        own = "https://github.com/hofergeorg-tech/sc-playtime/releases/download/v9/SC-Playtime.exe"
+        self.assertTrue(can_verify(Release("9", "", "", own, "ab")))
+        self.assertFalse(can_verify(Release("9", "", "", own, None)))
+        self.assertFalse(can_verify(Release("9", "", "", "https://example.org/SC-Playtime.exe", "ab")))
+        self.assertFalse(can_verify(Release("9", "", "", None, "ab")))
+
     def test_only_the_exact_file_passes(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             f = Path(d) / "new.exe"
@@ -116,7 +123,7 @@ class UpdateChecksumTest(unittest.TestCase):
             good = hashlib.sha256(b"abc").hexdigest()
             self.assertTrue(matches_checksum(f, good))
             self.assertTrue(matches_checksum(f, good.upper()))
-            self.assertTrue(matches_checksum(f, None))  # alte Releases ohne Prüfsumme
+            self.assertFalse(matches_checksum(f, None))  # ohne Prüfsumme nie selbst installieren
             f.write_bytes(b"abd")
             self.assertFalse(matches_checksum(f, good))
 

@@ -390,6 +390,8 @@ class UiSmokeTest(unittest.TestCase):
             afk = False
             def running(self): return ["Star Citizen"]
             def is_afk(self, g): return self.afk
+            def menu_state(self, g): return ""
+            def log(self, g): return None
             def live_channel(self, g): return "LIVE"
             def channels(self, g): return ["LIVE", "PTU"]
             def sessions(self, g, c=""): return sessions
@@ -436,6 +438,8 @@ class UiSmokeTest(unittest.TestCase):
         class FakeTracker:
             def running(self): return []
             def is_afk(self, g): return False
+            def menu_state(self, g): return ""
+            def log(self, g): return None
             def live_channel(self, g): return None
             def channels(self, g): return []
             def sessions(self, g, c=""): return [(first, first + 3600)]
@@ -467,6 +471,8 @@ class UiSmokeTest(unittest.TestCase):
         class FakeTracker:
             def running(self): return []
             def is_afk(self, g): return False
+            def menu_state(self, g): return ""
+            def log(self, g): return None
             def live_channel(self, g): return None
             def channels(self, g): return ["LIVE", "PTU"]
             def sessions(self, g, c=""): return {"": [live, ptu], "LIVE": [live], "PTU": [ptu]}[c]
@@ -491,10 +497,31 @@ class UpdaterTest(unittest.TestCase):
         self.assertFalse(is_newer("kaputt", "1.0.0"))
 
     def test_install_script_replaces_and_restarts(self) -> None:
-        script = install_script(Path(r"C:\T\u\SC-Playtime.exe"), Path(r"D:\Apps\SC-Playtime.exe"))
-        self.assertIn(r'move /Y "C:\T\u\SC-Playtime.exe" "D:\Apps\SC-Playtime.exe"', script)
-        self.assertIn(r'start "" "D:\Apps\SC-Playtime.exe"', script)
-        self.assertNotIn("start", install_script(Path("a"), Path("b"), restart=False))
+        script = install_script()
+        self.assertIn('move /Y "%SCP_NEW%" "%SCP_TARGET%"', script)
+        self.assertIn('start "" "%SCP_TARGET%"', script)
+        self.assertNotIn("start", install_script(restart=False))
+
+    @unittest.skipUnless(sys.platform == "win32", "Batch gibt es nur unter Windows")
+    def test_install_script_handles_umlauts_and_percent(self) -> None:
+        import os
+        import subprocess
+        import tempfile
+
+        from sc_playtime.updater import install_env
+
+        with tempfile.TemporaryDirectory() as d:
+            new = Path(d) / "Jörg 100% & 游戏" / "SC-Playtime.exe"
+            target = Path(d) / "Spiele für mich" / "SC-Playtime.exe"
+            for f, text in ((new, "neu"), (target, "alt")):
+                f.parent.mkdir()
+                f.write_text(text)
+            bat = Path(d) / "update.bat"
+            bat.write_text(install_script(restart=False), encoding="ascii")
+            subprocess.run(["cmd.exe", "/c", str(bat)], env={**os.environ, **install_env(new, target)},
+                           timeout=30, creationflags=subprocess.CREATE_NO_WINDOW)
+            self.assertEqual(target.read_text(), "neu")
+            self.assertFalse(new.parent.exists())
 
 
 if __name__ == "__main__":

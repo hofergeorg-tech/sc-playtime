@@ -47,6 +47,8 @@ class Settings:
     click_through: bool = False
     hide_when_offline: bool = False
     afk_minutes: int = 0  # 0 = AFK-Erkennung aus, sonst Minuten ohne Eingabe
+    count_menu: bool = False  # Star Citizen: Hauptmenü und Ladebildschirm mitzählen
+    server_hud: bool = False  # Zeile mit Shard, Server-FPS und Ping
     # Anti-AFK (antiafk.py): Maus bewegen bzw. Taste rechts neben P (Ü/[) drücken, im Takt, solange eingeschaltet
     anti_afk_on: bool = False  # Hauptschalter (Menü oder Tastenkürzel)
     anti_afk_hud: bool = True  # Ringe neben der Uhr (anklickbar)

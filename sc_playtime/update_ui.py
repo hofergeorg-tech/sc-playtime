@@ -113,7 +113,7 @@ class UpdateManager(QtCore.QObject):
 
     @staticmethod
     def _can_self_update(rel: updater.Release) -> bool:
-        return updater.is_frozen() and rel.exe_url is not None
+        return updater.is_frozen() and updater.can_verify(rel)
 
     def _on_downloaded(self, path, error: Optional[Exception]) -> None:
         self._busy = False

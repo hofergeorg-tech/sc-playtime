@@ -20,6 +20,8 @@ Chinesisch.
   Mausrad zurückblätterbar
 - **Auswertung**: Heatmap nach Wochentag × Uhrzeit, Spielzeit je Star-Citizen-Patch
 - **Sessions bearbeiten/löschen**, **AFK-Erkennung** (Zeit ohne Eingabe zählt nicht)
+- **nur Zeit im Spiel** zählt: Hauptmenü und Laden bleiben außen vor (abschaltbar)
+- **Server-Anzeige** (optional): Shard, Server-FPS und Ping
 - **Export** als CSV/JSON, tägliche **Sicherung** der Datenbank (7 Stände)
 - **Globale Tastenkürzel** (Windows) zum Ein-/Ausblenden und für „Klicks durchlassen“
 - Transparenz: Hintergrund und Gesamt-Deckkraft getrennt per Schieberegler

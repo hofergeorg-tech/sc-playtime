@@ -5,6 +5,23 @@
 Toutes les modifications notables de SC Playtime. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [1.7.0] – 2026-12-30
+
+### Nouveautés
+- **Affichage serveur** (désactivé par défaut) : Menu → « Affichage serveur » ajoute une ligne avec le
+  shard, les FPS du serveur et le ping. Le shard vient du `Game.log`, les FPS et le ping de la
+  télémétrie de Star Citizen si elle est activée. Survolez la ligne pour voir l'identifiant complet.
+
+### Modifié
+- **Seul le temps en jeu compte :** le menu principal et l'écran de chargement de Star Citizen ne
+  comptent plus. L'horloge s'y arrête et l'état affiche « AU MENU » ou « CHARGEMENT ». Les sessions
+  existantes ne changent pas. Menu → « Compter le menu principal et le chargement » rétablit l'ancien
+  comptage.
+
+### Sécurité
+- SC Playtime n'installe lui-même une mise à jour que si GitHub fournit une somme de contrôle.
+- La mise à jour fonctionne aussi quand le chemin contient des accents ou des caractères spéciaux.
+
 ## [1.6.0] – 2026-10-17
 
 ### Nouveautés

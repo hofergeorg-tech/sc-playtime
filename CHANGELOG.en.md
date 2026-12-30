@@ -5,6 +5,22 @@
 All notable changes to SC Playtime. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.7.0] – 2026-12-30
+
+### Added
+- **Server display** (off by default): Menu → "Server display" adds a line with shard, server FPS and
+  ping. The shard comes from `Game.log`, FPS and ping from Star Citizen's game telemetry if it is
+  turned on. Hover over the line to see the full shard ID.
+
+### Changed
+- **Only time in game counts:** Star Citizen's main menu and loading screen no longer count. The clock
+  stops there and the status shows "IN MENU" or "LOADING". Existing sessions stay as they are. Menu →
+  "Count main menu and loading" counts the whole running time again.
+
+### Security
+- SC Playtime only installs updates itself if GitHub provides a checksum.
+- Updating now also works if the path contains umlauts or special characters.
+
 ## [1.6.0] – 2026-10-17
 
 ### Added

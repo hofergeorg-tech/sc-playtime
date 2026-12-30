@@ -16,6 +16,7 @@ cours ainsi que vos statistiques. Il fonctionne sous **Windows** et **Linux**.
 - [Canaux (LIVE, PTU, …)](#canaux-live-ptu-)
 - [Analyse (carte de chaleur, déroulé de la journée, patchs)](#analyse-carte-de-chaleur-déroulé-de-la-journée-patchs)
 - [Modifier les sessions](#modifier-les-sessions)
+- [Affichage serveur](#affichage-serveur)
 - [Détection AFK](#détection-afk)
 - [Anti-AFK](#anti-afk)
 - [Raccourcis clavier](#raccourcis-clavier)
@@ -61,7 +62,7 @@ plus lancement manuel) se ferme aussitôt, pour que rien ne soit compté deux fo
 | --- | --- |
 | Point en haut à gauche | pulse en vert tant que le jeu tourne ; jaune en AFK ; gris hors ligne |
 | Nom du jeu | le jeu affiché, à côté le canal (p. ex. **LIVE**) |
-| **EN JEU** / **AFK** / **HORS LIGNE** | état en haut à droite (AFK : voir [Détection AFK](#détection-afk)) |
+| **EN JEU** / **AU MENU** / **CHARGEMENT** / **AFK** / **HORS LIGNE** | état en haut à droite (AFK : voir [Détection AFK](#détection-afk)) |
 | Grande horloge | durée de la session en cours ; hors ligne, durée de la dernière session |
 | AUJOURD'HUI / SEMAINE | temps joué aujourd'hui et depuis lundi |
 
@@ -142,6 +143,8 @@ prochain démarrage.
 | Verrouiller la position | l'overlay ne peut plus être déplacé |
 | Laisser passer les clics | les clics traversent l'overlay vers le jeu. Ne se désactive plus que via l'**icône de notification** ou le [raccourci](#raccourcis-clavier). |
 | Afficher seulement pendant qu'un jeu tourne | l'overlay se masque automatiquement hors ligne |
+| Compter le menu principal et le chargement | désactivé : seul le temps en jeu compte, voir [Comment le temps est compté](#comment-le-temps-est-compté) |
+| Affichage serveur | ligne avec shard, FPS du serveur et ping, voir [Affichage serveur](#affichage-serveur) |
 | Détection AFK | ne pas compter le temps sans saisie, voir [Détection AFK](#détection-afk) |
 | Raccourcis clavier … | touches globales pour afficher/masquer, voir [Raccourcis clavier](#raccourcis-clavier) |
 | Lancer avec Windows / Lancer à la connexion | démarrage automatique à la connexion (sans droits d'administrateur) |
@@ -266,6 +269,25 @@ alors que le jeu était ouvert :
 
 La session en cours (verte, « en cours ») est verrouillée jusqu'à la fermeture du jeu.
 
+## Affichage serveur
+
+Menu → « Affichage serveur » ajoute une ligne sous l'horloge pendant que Star Citizen tourne :
+
+- **SHARD :** région et numéro, p. ex. `EU 110`. Survolez la ligne pour voir l'identifiant complet.
+- **SERVEUR :** FPS du serveur (vert à partir de 20, jaune à partir de 10, rouge en dessous).
+- **PING :** vert sous 80 ms, jaune sous 150 ms, rouge au-dessus.
+
+Le shard figure toujours dans le `Game.log`. Les FPS et le ping viennent uniquement de la télémétrie du
+jeu. S'ils manquent, ajoutez ces lignes au fichier `user.cfg` du dossier du canal (p. ex. `LIVE`) et
+redémarrez le jeu :
+
+```
+server.game.telemetry.enabled = 1
+server.game.telemetry.debug.displayinfo = 1
+```
+
+SC Playtime ne fait que lire et ne se connecte qu'à l'intérieur de ce PC.
+
 ## Détection AFK
 
 **Menu → Détection AFK** permet de ne pas compter le temps sans saisie : **Désactivée**
@@ -363,6 +385,9 @@ sont enregistrées et apparaissent dès que vous ajoutez le jeu sous le même no
   secondes au plus sont perdues.
 - Les sessions qui passent minuit (ou une limite de semaine/mois) sont réparties au
   prorata.
+- **Star Citizen :** le temps compte dès que l'écran de chargement disparaît et jusqu'au retour au menu
+  principal (d'après le `Game.log`). Chaque séjour en jeu est une session ; l'horloge reprend après un
+  passage au menu. Si le journal est illisible, toute la durée d'exécution compte.
 
 ## Mises à jour
 

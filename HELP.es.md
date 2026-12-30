@@ -16,6 +16,7 @@ tus estadísticas. Funciona en **Windows** y **Linux**.
 - [Canales (LIVE, PTU, …)](#canales-live-ptu-)
 - [Análisis (mapa de calor, cronología del día, parches)](#análisis-mapa-de-calor-cronología-del-día-parches)
 - [Editar sesiones](#editar-sesiones)
+- [Datos del servidor](#datos-del-servidor)
 - [Detección AFK](#detección-afk)
 - [Anti-AFK](#anti-afk)
 - [Atajos de teclado](#atajos-de-teclado)
@@ -61,7 +62,7 @@ uno manual) se cierra al momento, para que nada se cuente dos veces.
 | --- | --- |
 | Punto arriba a la izquierda | late en verde mientras el juego está abierto; amarillo en AFK; gris desconectado |
 | Nombre del juego | el juego mostrado y a su lado el canal (p. ej. **LIVE**) |
-| **EN JUEGO** / **AFK** / **DESCONECTADO** | estado arriba a la derecha (AFK: ver [Detección AFK](#detección-afk)) |
+| **EN JUEGO** / **EN MENÚ** / **CARGANDO** / **AFK** / **DESCONECTADO** | estado arriba a la derecha (AFK: ver [Detección AFK](#detección-afk)) |
 | Reloj grande | duración de la sesión en curso; desconectado, la de la última sesión |
 | HOY / SEMANA | jugado hoy y desde el lunes de esta semana |
 
@@ -142,6 +143,8 @@ siguiente inicio.
 | Bloquear posición | el overlay ya no se puede mover |
 | Dejar pasar los clics | los clics atraviesan el overlay hacia el juego. Solo se desactiva desde el **icono de la bandeja** o el [atajo](#atajos-de-teclado). |
 | Mostrar solo mientras un juego está abierto | el overlay se oculta automáticamente sin juego |
+| Contar el menú principal y la carga | desactivado: solo cuenta el tiempo en el juego, ver [Cómo se cuenta](#cómo-se-cuenta) |
+| Datos del servidor | línea con shard, FPS del servidor y ping, ver [Datos del servidor](#datos-del-servidor) |
 | Detección AFK | no contar el tiempo sin actividad, ver [Detección AFK](#detección-afk) |
 | Atajos de teclado … | teclas globales para mostrar/ocultar, ver [Atajos de teclado](#atajos-de-teclado) |
 | Iniciar con Windows / Iniciar al iniciar sesión | inicio automático al iniciar sesión (sin permisos de administrador) |
@@ -264,6 +267,24 @@ abierto:
 
 La sesión en curso (verde, «en curso») queda bloqueada hasta que se cierra el juego.
 
+## Datos del servidor
+
+Menú → «Datos del servidor» añade una línea bajo el reloj mientras Star Citizen está abierto:
+
+- **SHARD:** región y número, p. ej. `EU 110`. Pasa el ratón por la línea para ver el identificador completo.
+- **SERVIDOR:** FPS del servidor (verde desde 20, amarillo desde 10, rojo por debajo).
+- **PING:** verde por debajo de 80 ms, amarillo por debajo de 150 ms, rojo por encima.
+
+El shard siempre está en el `Game.log`. Los FPS y el ping solo vienen de la telemetría del juego. Si
+faltan, añade estas líneas a `user.cfg` en la carpeta del canal (p. ej. `LIVE`) y reinicia el juego:
+
+```
+server.game.telemetry.enabled = 1
+server.game.telemetry.debug.displayinfo = 1
+```
+
+SC Playtime solo lee ahí y solo se conecta dentro de este PC.
+
 ## Detección AFK
 
 En **Menú → Detección AFK** puedes hacer que no cuente el tiempo sin actividad:
@@ -359,6 +380,9 @@ sesiones se guardan y aparecen en cuanto añadas el juego con el mismo nombre.
   mucho esos 30 segundos.
 - Las sesiones que pasan la medianoche (o un límite de semana/mes) se reparten de forma
   proporcional.
+- **Star Citizen:** se cuenta desde que desaparece la pantalla de carga hasta que vuelves al menú
+  principal (según el `Game.log`). Cada estancia en el juego es una sesión; el reloj sigue tras pasar
+  por el menú. Si no se puede leer el registro, cuenta todo el tiempo de ejecución.
 
 ## Actualizaciones
 

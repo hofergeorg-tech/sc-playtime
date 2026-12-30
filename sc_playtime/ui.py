@@ -19,12 +19,13 @@ from typing import TYPE_CHECKING, Callable, Optional
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from . import __version__, antiafk, autostart, backup, dialogs, docs, export, i18n, merge
+from . import __version__, antiafk, autostart, backup, dialogs, docs, export, gamelog, i18n, merge
 from .docs import resource
 from .i18n import tr
 from .settings import Settings, data_dir
 from .stats import (BUCKET_COUNT, Bucket, Summary, bucket_totals, buckets, daily_totals, fmt_clock, fmt_hm,
                     max_offset, merge_days, summarize_days)
+from .telemetry import Metrics, Telemetry
 from .tracker import Tracker
 
 if TYPE_CHECKING:
@@ -37,6 +38,7 @@ QPointF = QtCore.QPointF
 CYAN = (95, 208, 255)
 GREEN = (100, 255, 180)
 AMBER = (255, 196, 90)
+RED = (255, 110, 110)
 TEXT = (226, 243, 255)
 MUTED = (112, 150, 175)
 DIM = (70, 100, 122)
@@ -69,6 +71,7 @@ TILE_PRESETS = (
 
 W = 320
 H_COMPACT = 78
+H_SERVER = 25  # Zeile mit Shard, Server-FPS und Ping (Menü → Server-Anzeige)
 ANTI_AFK_RECT = QtCore.QRect(148, 37, 56, 30)  # Anti-AFK-Ringe zwischen Uhr und Heute/Woche
 PAD = 12
 TABS = ("day", "week", "month", "year", "total")  # Beschriftung: tr("tab.<key>")
@@ -282,6 +285,11 @@ class Overlay(QtWidgets.QWidget):
         self._totals: list[float] = []  # Zeit aller Channels je Zeitraum
         self._filter = ""  # aktiver Channel-Filter, "" = alle
         self._afk = False
+        self._menu = ""  # "menu"/"loading": Spiel läuft, die Uhr steht
+        self._server_line = False
+        self._shard = ""
+        self._metrics: Optional[Metrics] = None
+        self.telemetry: Optional[Telemetry] = None  # von app.py gesetzt
         self._offset = 0  # Diagramm um so viele Zeiträume zurückgeblättert
         self._max_offset = 0
         self._hover_arrow = 0  # -1 = ‹, 1 = ›, 0 = keiner
@@ -335,7 +343,9 @@ class Overlay(QtWidgets.QWidget):
         self._game = game
         self._running = game in self._tracker.running()
         self._afk = self._running and self._tracker.is_afk(game)
+        self._menu = self._tracker.menu_state(game) if self._running else ""
         self._live_channel = self._tracker.live_channel(game)
+        self._refresh_server(game)
         self._channels = self._tracker.channels(game)
         channel = self._s.channel if self._s.channel in self._channels else ""
         self._filter = channel
@@ -369,10 +379,23 @@ class Overlay(QtWidgets.QWidget):
             self.setFixedSize(size)
             self._clamp_to_screen()
 
-        state = tr("status.afk") if self._afk else tr("status.active") if self._running else tr("status.offline")
+        state = tr("status.afk") if self._afk else tr("status.menu") if self._menu else tr("status.active") if self._running else tr("status.offline")
         self.on_status(tr("status", game=game, state=state, today=fmt_hm(self._summary.today)))
         self._sync_visibility()
         self.update()
+
+    def _refresh_server(self, game: str) -> None:
+        log = self._tracker.log(game) if self._running and self._s.server_hud else None
+        self._server_line = log is not None
+        in_game = log is not None and log.phase is not None and log.phase.state == gamelog.GAME
+        if self.telemetry is not None:
+            self.telemetry.set_target(log.address if in_game else "", log.folder if in_game else None)
+        self._metrics = self.telemetry.metrics() if self.telemetry is not None and in_game else None
+        self._shard = (log.shard or (self._metrics.shard if self._metrics else "")) if log is not None else ""
+
+    def _head(self) -> int:
+        """Höhe des Kopfs, mit eingeblendeter Server-Zeile etwas mehr."""
+        return H_COMPACT + (H_SERVER if self._server_line else 0)
 
     def _stats(self, game: str, channel: str) -> tuple[dict, list[float], Optional[float]]:
         """Tagessummen, Session-Längen und Beginn der ersten Session (inkl. der laufenden).
@@ -453,9 +476,9 @@ class Overlay(QtWidgets.QWidget):
 
     def _layout(self) -> _Layout:
         if not self._s.expanded:
-            return _Layout(height=H_COMPACT)
+            return _Layout(height=self._head())
         lay = _Layout(height=0)
-        top = H_COMPACT + 12.0
+        top = self._head() + 12.0
         if self._channels:
             fm = QtGui.QFontMetricsF(font(9, QtGui.QFont.Weight.DemiBold, 1.5))
             x = float(PAD)
@@ -548,10 +571,10 @@ class Overlay(QtWidgets.QWidget):
 
     def _paint_header(self, p: QtGui.QPainter) -> None:
         s = self._summary
-        active = self._running and not self._afk
+        active = self._running and not self._afk and not self._menu
         # Status-Punkt (pulsiert, solange das Spiel läuft; AFK: ruhig gelb)
         c = QPointF(20, 21)
-        if self._afk:
+        if self._afk or self._menu:
             p.setPen(QtGui.QPen(rgba(AMBER), 1))
             p.setBrush(rgba(AMBER, 160))
         elif active:
@@ -585,9 +608,9 @@ class Overlay(QtWidgets.QWidget):
 
         # Status oben rechts
         p.setFont(font(9, QtGui.QFont.Weight.DemiBold, 2))
-        p.setPen(rgba(AMBER if self._afk else GREEN if active else DIM))
+        p.setPen(rgba(AMBER if self._afk or self._menu else GREEN if active else DIM))
         p.drawText(QRectF(0, 12, W - 16, 16), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-                   tr("hud.afk") if self._afk else tr("hud.in_game") if active else tr("hud.offline"))
+                   tr("hud.afk") if self._afk else tr(f"hud.{self._menu}") if self._menu else tr("hud.in_game") if active else tr("hud.offline"))
 
         # große Session-Uhr
         self._paint_clock(p, fmt_clock(self._duration), QPointF(15, 64), active)
@@ -609,20 +632,62 @@ class Overlay(QtWidgets.QWidget):
                 lw = QtGui.QFontMetricsF(lf).horizontalAdvance(label)
                 p.drawText(QPointF(W - 16 - vw - 7 - lw, baseline), label)
 
+        if self._server_line:
+            self._paint_server(p)
+
         # Aufklapp-Pfeil
-        cx, cy = W / 2, H_COMPACT - 7
+        cx, cy = W / 2, self._head() - (5 if self._server_line else 7)
         d = -1 if self._s.expanded else 1
         p.setPen(QtGui.QPen(rgba(CYAN, 110), 1.3))
         p.drawPolyline(QtGui.QPolygonF([QPointF(cx - 5, cy - 2 * d), QPointF(cx, cy + 2 * d), QPointF(cx + 5, cy - 2 * d)]))
 
         if self._s.expanded:
-            y = H_COMPACT + 2
+            y = self._head() + 2
             g = QtGui.QLinearGradient(PAD, 0, W - PAD, 0)
             g.setColorAt(0, rgba(CYAN, 0))
             g.setColorAt(0.5, rgba(CYAN, 120))
             g.setColorAt(1, rgba(CYAN, 0))
             p.setPen(QtGui.QPen(QtGui.QBrush(g), 1))
             p.drawLine(QPointF(PAD, y), QPointF(W - PAD, y))
+
+    def _paint_server(self, p: QtGui.QPainter) -> None:
+        """Shard links, Server-FPS in der Mitte, Ping rechts; ohne Telemetrie nur der Shard."""
+        p.setPen(QtGui.QPen(rgba(CYAN, 40), 1))
+        p.drawLine(QPointF(PAD, H_COMPACT - 5), QPointF(W - PAD, H_COMPACT - 5))
+        lf, vf = font(8, QtGui.QFont.Weight.DemiBold, 1.4), font(12, QtGui.QFont.Weight.DemiBold)
+        lm, vm = QtGui.QFontMetricsF(lf), QtGui.QFontMetricsF(vf)
+        y = H_COMPACT + 11.0
+
+        def width(label: str, value: str) -> float:
+            return lm.horizontalAdvance(label) + 4 + vm.horizontalAdvance(value)
+
+        def draw(x: float, label: str, value: str, color: tuple[int, int, int]) -> None:
+            p.setFont(lf)
+            p.setPen(rgba(MUTED))
+            p.drawText(QPointF(x, y), label)
+            p.setFont(vf)
+            p.setPen(rgba(color))
+            p.drawText(QPointF(x + lm.horizontalAdvance(label) + 4, y), value)
+
+        if self._menu == gamelog.MENU or not (self._shard or self._metrics):
+            text = tr("hud.no_server") if self._menu == gamelog.MENU else "–"
+            return draw(15, tr("hud.server"), text, MUTED)
+        m = self._metrics
+        fps = m.server_fps if m else None
+        ping = m.ping_ms if m else None
+        right = W - 16.0
+        if ping is not None:
+            value = f"{ping:.0f} ms"
+            right -= width(tr("hud.ping"), value)
+            draw(right, tr("hud.ping"), value, GREEN if ping < 80 else AMBER if ping < 150 else RED)
+        shard = gamelog.short_shard(self._shard) or "–"
+        shard = vm.elidedText(shard, Qt.TextElideMode.ElideMiddle, 200 if m is None else 62)
+        left = 15 + width(tr("hud.shard"), shard)
+        draw(15, tr("hud.shard"), shard, TEXT)
+        if fps is not None:
+            value = f"{fps:.0f} FPS"
+            draw((left + right - width(tr("hud.server"), value)) / 2, tr("hud.server"), value,
+                 GREEN if fps >= 20 else AMBER if fps >= 10 else RED)
 
     def _paint_anti_afk(self, p: QtGui.QPainter) -> None:
         """Je Anti-AFK-Aktion ein Ring, der sich bis zum nächsten Senden füllt.
@@ -899,6 +964,8 @@ class Overlay(QtWidgets.QWidget):
                 self._moved = True
                 self.move(origin + delta)
                 return
+        over_server = self._server_line and H_COMPACT - 4 <= e.position().y() < self._head()
+        self.setToolTip(self._shard if over_server else "")  # vollständige Shard-Kennung
         arrow = self._arrow_at(e.position()) if self._s.expanded else 0
         hover = self._bar_index_at(e.position()) if self._s.expanded and not arrow else None
         if hover != self._hover or arrow != self._hover_arrow:
@@ -961,7 +1028,7 @@ class Overlay(QtWidgets.QWidget):
                 self._s.tab = key
                 self._offset = 0
                 return self._changed()
-        if pos.y() < H_COMPACT:
+        if pos.y() < self._head():
             self.set_expanded(not self._s.expanded)
 
     def leaveEvent(self, _e: QtCore.QEvent) -> None:
@@ -1026,6 +1093,8 @@ class Overlay(QtWidgets.QWidget):
         self._check(menu, tr("menu.click_through"), s.click_through, self._set_click_through)
         self._check(menu, tr("menu.hide_offline"), s.hide_when_offline,
                     lambda on: self._set("hide_when_offline", on))
+        self._check(menu, tr("menu.count_menu"), s.count_menu, self._set_count_menu)
+        self._check(menu, tr("menu.server_hud"), s.server_hud, lambda on: self._set("server_hud", on))
         self._afk_menu(menu.addMenu(tr("menu.afk")))
         if antiafk.SUPPORTED:
             self._anti_afk_menu(menu.addMenu(tr("menu.anti_afk")))
@@ -1055,6 +1124,10 @@ class Overlay(QtWidgets.QWidget):
         self._s.afk_minutes = minutes
         self._tracker.afk_s = minutes * 60.0
         self._changed()
+
+    def _set_count_menu(self, on: bool) -> None:
+        self._tracker.count_menu = on
+        self._set("count_menu", on)
 
     def _anti_afk_menu(self, menu: QtWidgets.QMenu) -> None:
         s = self._s

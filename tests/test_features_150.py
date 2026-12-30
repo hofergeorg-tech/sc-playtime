@@ -75,7 +75,7 @@ class EndingTest(unittest.TestCase):
                               image_path=lambda pid: r"C:\SC\LIVE\Bin64\StarCitizen.exe",
                               version=lambda pid: "4.3.1", idle=lambda: 0.0,
                               game_dir=lambda image: Path(d), ending=lambda folder, since: "crash",
-                              on_dir=seen_dirs.append)
+                              on_dir=seen_dirs.append, count_menu=True)
             tracker.poll(now=1100.0)
             self.assertEqual(seen_dirs, [Path(d)])
             running.clear()

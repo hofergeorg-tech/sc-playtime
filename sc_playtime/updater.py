@@ -23,6 +23,7 @@ from . import __version__
 REPO = "hofergeorg-tech/sc-playtime"
 API_URL = f"https://api.github.com/repos/{REPO}/releases/latest"
 RELEASES_URL = f"https://github.com/{REPO}/releases/latest"
+DOWNLOAD_PREFIX = f"https://github.com/{REPO}/releases/download/"
 # Name der Datei im Release je Plattform (so lädt der CI-Build sie hoch)
 ASSET_NAME = "SC-Playtime.exe" if sys.platform == "win32" else "SC-Playtime-linux-x86_64"
 TIMEOUT_S = 15
@@ -34,7 +35,7 @@ class Release:
     notes: str
     page_url: str
     exe_url: Optional[str]
-    # SHA-256 der Datei, wie GitHub sie beim Hochladen berechnet hat (hex); None bei alten Releases
+    # SHA-256 der Datei, wie GitHub sie beim Hochladen berechnet hat (hex); None = nicht geliefert
     sha256: Optional[str] = None
 
 
@@ -76,10 +77,15 @@ def parse_release(data: dict) -> Release:
     )
 
 
+def can_verify(release: Release) -> bool:
+    """Selbst installiert wird nur aus dem eigenen Repo und nur mit Prüfsumme."""
+    return bool(release.sha256) and (release.exe_url or "").startswith(DOWNLOAD_PREFIX)
+
+
 def matches_checksum(path: Path, sha256: Optional[str]) -> bool:
-    """Ist die Datei genau die, die GitHub für das Release hat? (ohne Prüfsumme: ja)"""
+    """Ist die Datei genau die, die GitHub für das Release hat? (ohne Prüfsumme: nein)"""
     if not sha256:
-        return True
+        return False
     h = hashlib.sha256()
     with path.open("rb") as f:
         while chunk := f.read(1 << 20):
@@ -103,9 +109,11 @@ def download(url: str, sha256: Optional[str] = None) -> Path:
     return dest
 
 
-def install_script(new_exe: Path, target: Path, restart: bool = True) -> str:
-    """Windows-Batch, die wartet bis ``target`` frei ist, es ersetzt und neu startet.
+def install_script(restart: bool = True) -> str:
+    """Windows-Batch, die wartet bis das Ziel frei ist, es ersetzt und neu startet.
 
+    Die Pfade kommen über Umgebungsvariablen (:func:`install_env`): Umlaute, andere Schriften
+    und ``%`` im Pfad überstehen so die Batch-Datei, die selbst nur ASCII enthält.
     ``ping`` statt ``timeout`` als Pause, weil ``timeout`` ohne Konsole abbricht.
     Nach 60 Versuchen (~1 min) wird aufgegeben, damit nichts ewig hängt.
     """
@@ -113,7 +121,7 @@ def install_script(new_exe: Path, target: Path, restart: bool = True) -> str:
         "@echo off",
         "set n=0",
         ":retry",
-        f'move /Y "{new_exe}" "{target}" >nul 2>&1 && goto done',
+        'move /Y "%SCP_NEW%" "%SCP_TARGET%" >nul 2>&1 && goto done',
         "set /a n+=1",
         "if %n% geq 60 goto end",
         "ping -n 2 127.0.0.1 >nul",
@@ -121,9 +129,13 @@ def install_script(new_exe: Path, target: Path, restart: bool = True) -> str:
         ":done",
     ]
     if restart:
-        lines.append(f'start "" "{target}"')
-    lines += [":end", f'rmdir /S /Q "{new_exe.parent}" >nul 2>&1', '(goto) 2>nul & del "%~f0"']
+        lines.append('start "" "%SCP_TARGET%"')
+    lines += [":end", 'rmdir /S /Q "%SCP_DIR%" >nul 2>&1', '(goto) 2>nul & del "%~f0"']
     return "\r\n".join(lines) + "\r\n"
+
+
+def install_env(new_exe: Path, target: Path) -> dict[str, str]:
+    return {"SCP_NEW": str(new_exe), "SCP_TARGET": str(target), "SCP_DIR": str(new_exe.parent)}
 
 
 def start_install(new_exe: Path, target: Optional[Path] = None, restart: bool = True) -> None:
@@ -135,7 +147,8 @@ def start_install(new_exe: Path, target: Optional[Path] = None, restart: bool = 
     if sys.platform == "win32":
         # Windows sperrt die laufende EXE → Austausch per Batch, sobald sie beendet ist
         bat = Path(tempfile.gettempdir()) / "sc-playtime-update.bat"
-        bat.write_text(install_script(new_exe, target, restart), encoding="ascii", errors="replace")
+        bat.write_text(install_script(restart), encoding="ascii")
+        env.update(install_env(new_exe, target))
         flags = subprocess.CREATE_NO_WINDOW | subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
         subprocess.Popen(["cmd.exe", "/c", str(bat)], creationflags=flags, env=env, close_fds=True)
         return

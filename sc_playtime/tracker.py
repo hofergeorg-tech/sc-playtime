@@ -3,6 +3,10 @@
 AFK-Erkennung (optional): Gibt es länger als ``afk_s`` keine Eingabe am PC,
 endet die Session beim letzten Tastendruck. Sobald wieder eine Eingabe kommt
 und das Spiel noch läuft, beginnt eine neue Session.
+
+Hauptmenü (Star Citizen): Verrät das ``Game.log`` (:mod:`gamelog`), dass man im Menü
+oder Ladebildschirm steckt, zählt die Zeit nicht. Jeder Aufenthalt im Spiel ist eine
+Session. Ohne lesbares Log zählt wie bei anderen Spielen die ganze Programmlaufzeit.
 """
 
 from __future__ import annotations
@@ -12,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterable, Optional
 
-from . import endings, process
+from . import endings, gamelog, process
 from .store import SessionRow, Store
 
 # So oft wird das Session-Ende in die DB geschrieben. Stürzt das Overlay ab,
@@ -48,6 +52,8 @@ class Tracker:
         game_dir: Callable[[Optional[str]], Optional[Path]] = endings.channel_dir,
         ending: Callable[[Path, float], str] = endings.reason_for_dir,
         on_dir: Optional[Callable[[Path], None]] = None,
+        count_menu: bool = False,
+        open_log: Callable[[Path, Optional[float]], gamelog.GameLog] = gamelog.GameLog,
     ) -> None:
         self._store = store
         self._find = find
@@ -60,6 +66,12 @@ class Tracker:
         self._on_dir = on_dir  # meldet Installationsordner (für die Nachträge beim Start)
         self._dirs: dict[str, Path] = {}  # game name → Channel-Ordner des laufenden Spiels
         self.afk_s = afk_s  # 0 = AFK-Erkennung aus
+        self.count_menu = count_menu  # Hauptmenü und Laden mitzählen
+        self._open_log = open_log
+        self._logs: dict[str, gamelog.GameLog] = {}  # game name → Log des laufenden Spiels
+        self._known: dict[str, int] = {}  # game name → PID, zu der Ordner und Log gehören
+        self._menu: dict[str, SessionRow] = {}  # game name → letzte Session vor dem Menü (oder Platzhalter)
+        self._played: dict[str, float] = {}  # game name → Spielzeit dieses Laufs vor dem letzten Menü
         self._games: list[Game] = list(games)
         self._rows: list[SessionRow] = store.all()
         self._live: dict[str, SessionRow] = {}  # game name → laufende Session
@@ -78,6 +90,9 @@ class Tracker:
         for name in list(self._paused):
             if name not in names:
                 del self._paused[name]
+        for name in list(self._known):
+            if name not in names:
+                self._forget(name)
 
     def poll(self, now: Optional[float] = None) -> None:
         now = time.time() if now is None else now
@@ -87,16 +102,23 @@ class Tracker:
         for game in self._games:
             pid = pids.get(game.exe.lower())
             if pid is None:
-                paused = self._paused.pop(game.name, None)
+                paused = self._paused.pop(game.name, None) or self._menu.get(game.name)
                 last = self._live.get(game.name) or (paused if paused is not None and paused.id else None)
                 if game.name in self._live:
                     self._close(game.name, now)
                 if last is not None:
                     self._finish(game.name, last)
-                self._dirs.pop(game.name, None)
+                self._forget(game.name)
                 continue
 
+            self._identify(game.name, pid)
+            phase = self._phase(game.name, now)
             live = self._live.get(game.name)
+            if phase is not None and phase.state != gamelog.GAME:
+                self._enter_menu(game.name, pid, phase.since, now)
+                continue
+            menu = self._menu.pop(game.name, None)
+
             if away:
                 if live is not None:
                     # Session endet bei der letzten Eingabe, nicht erst jetzt
@@ -109,15 +131,23 @@ class Tracker:
                         0, game.name, process.channel_from_path(self._image_path(pid)),
                         now - idle, now - idle, self._version(pid),
                     )
+                    if menu is not None and menu.id:
+                        self._paused[game.name] = menu
                 continue
 
             if live is None:
                 before = self._paused.pop(game.name, None)
                 if before is not None:
-                    # zurück vom AFK: neue Session ab der ersten Eingabe
+                    # zurück vom AFK: neue Session ab der ersten Eingabe, die Uhr beginnt neu
+                    self._played.pop(game.name, None)
                     start = now - idle if idle is not None else now
                     live = self._open(game.name, pid, now, start=max(start, before.end),
                                       channel=before.channel, version=before.version)
+                elif phase is not None:
+                    live = self._open(game.name, pid, now, start=self._game_start(game.name, min(phase.since, now)))
+                elif menu is not None and self._logs[game.name].phase is not None:
+                    # "Hauptmenü mitzählen" wurde gerade eingeschaltet: ab jetzt
+                    live = self._open(game.name, pid, now, start=now)
                 else:
                     live = self._open(game.name, pid, now)
             live.end = max(live.end, now)
@@ -125,19 +155,57 @@ class Tracker:
                 self._store.touch(live.id, live.end)
                 self._flushed[game.name] = now
 
+    def _identify(self, name: str, pid: int) -> None:
+        """Einmal je Spielstart: Installationsordner merken und dessen Log öffnen."""
+        if self._known.get(name) == pid:
+            return
+        self._forget(name)
+        self._known[name] = pid
+        folder = self._game_dir(self._image_path(pid))
+        if folder is not None:
+            self._dirs[name] = folder
+            self._logs[name] = self._open_log(folder, self._start_time(pid))
+            if self._on_dir is not None:
+                self._on_dir(folder)
+
+    def _forget(self, name: str) -> None:
+        for known in (self._known, self._dirs, self._logs, self._menu, self._played):
+            known.pop(name, None)
+
+    def _phase(self, name: str, now: float) -> Optional[gamelog.Phase]:
+        """Menü oder Spiel laut Log; ``None`` = unbekannt oder soll nicht unterschieden werden."""
+        log = self._logs.get(name)
+        if log is None:
+            return None
+        log.update()
+        return None if self.count_menu else log.current(now)
+
+    def _enter_menu(self, name: str, pid: int, since: float, now: float) -> None:
+        live = self._live.get(name)
+        paused = self._paused.pop(name, None)
+        if live is not None:
+            # endet genau beim Verlassen des Spiels, nicht erst beim nächsten Abruf
+            self._close(name, min(max(live.start, since), now), extend=False)
+            self._played[name] = self._played.get(name, 0.0) + live.end - live.start
+            self._menu[name] = live
+            if live.end - live.start < 1.0:  # nur Menü (gerade auf "nicht mitzählen" umgestellt)
+                self.delete_session(live.id)
+                live.id = 0
+        elif name not in self._menu:
+            self._menu[name] = paused or SessionRow(
+                0, name, process.channel_from_path(self._image_path(pid)), now, now, self._version(pid))
+
+    def _game_start(self, name: str, since: float) -> float:
+        """Beginn der Session: ``since``, oder eine schon gespeicherte fortsetzen (Overlay neu gestartet)."""
+        last = max((r for r in self._rows if r.game == name), key=lambda r: r.end, default=None)
+        return min(last.start, since) if last is not None and last.end > since else since
+
     def _open(self, name: str, pid: int, now: float, start: Optional[float] = None,
               channel: Optional[str] = None, version: Optional[str] = None) -> SessionRow:
         if start is None:
             start = min(self._start_time(pid) or now, now)
-        if channel is None or name not in self._dirs:
-            image = self._image_path(pid)
-            if channel is None:
-                channel = process.channel_from_path(image)
-            folder = self._game_dir(image)
-            if folder is not None:
-                self._dirs[name] = folder
-                if self._on_dir is not None:
-                    self._on_dir(folder)
+        if channel is None:
+            channel = process.channel_from_path(self._image_path(pid))
         if version is None:
             version = self._version(pid)
         row = self._store.open(name, channel, start, now, version)
@@ -222,13 +290,24 @@ class Tracker:
 
     def running(self) -> list[str]:
         """Laufende Spiele (auch in der AFK-Pause) in Konfigurationsreihenfolge."""
-        return [g.name for g in self._games if g.name in self._live or g.name in self._paused]
+        return [g.name for g in self._games if g.name in self._live or g.name in self._paused or g.name in self._menu]
 
     def is_afk(self, game: str) -> bool:
         return game in self._paused
 
+    def menu_state(self, game: str) -> str:
+        """``menu`` / ``loading``, solange die Uhr deshalb steht, sonst ``""``."""
+        if game not in self._menu:
+            return ""
+        log = self._logs.get(game)
+        return gamelog.LOADING if log is not None and log.phase and log.phase.state == gamelog.LOADING else gamelog.MENU
+
+    def log(self, game: str) -> Optional[gamelog.GameLog]:
+        """Log des laufenden Spiels (Shard, Telemetrie-Adresse), ``None`` bei anderen Spielen."""
+        return self._logs.get(game)
+
     def live_channel(self, game: str) -> Optional[str]:
-        live = self._live.get(game) or self._paused.get(game)
+        live = self._live.get(game) or self._paused.get(game) or self._menu.get(game)
         return live.channel if live else None
 
     def channels(self, game: str) -> list[str]:
@@ -264,9 +343,12 @@ class Tracker:
         return [(r.version, r.start, r.end, r.reason) for r in self._match(game, channel)]
 
     def current_duration(self, game: str, channel: str = "") -> float:
-        """Laufende Session, sonst Dauer der letzten (für die Offline-Anzeige)."""
+        """Laufende Session samt der vor dem letzten Menü-Besuch, sonst Dauer der letzten."""
         live = self._live.get(game)
         if live is not None and (not channel or live.channel == channel):
-            return max(0.0, time.time() - live.start)
+            return self._played.get(game, 0.0) + max(0.0, time.time() - live.start)
+        menu = self._menu.get(game)
+        if menu is not None and (not channel or menu.channel == channel):
+            return self._played.get(game, 0.0)
         rows = self._match(game, channel)
         return rows[-1].end - rows[-1].start if rows else 0.0
